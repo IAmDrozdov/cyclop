@@ -21,12 +21,12 @@ struct RailOrderTests {
     }
 
     @Test func aTabTheFileDoesNotMentionJoinsItsDefaultRailAtTheEnd() {
-        // Файл из версии без «Встреч»: вкладка дописывается в конец правой рельсы.
+        // Файл из версии без «Встреч» и «Раскладки»: обе дописываются в конец правой рельсы.
         let order = RailOrder.normalized(
             left: ["claude", "shelf", "clipboard", "snippets", "translate", "caffeine"],
             right: ["settings", "currency", "teleprompter"]
         )
-        #expect(order.right == [.settings, .currency, .teleprompter, .meetings])
+        #expect(order.right == [.settings, .currency, .teleprompter, .meetings, .keyboardLayout])
         #expect(order.left == Self.defaults.left)
     }
 
@@ -48,7 +48,7 @@ struct RailOrderTests {
     @Test func movingToTheOtherRail() {
         let order = Self.defaults.moving(.caffeine, toRight: true, before: .settings)
         #expect(order.left == [.claude, .shelf, .clipboard, .snippets, .translate])
-        #expect(order.right == [.currency, .teleprompter, .meetings, .caffeine, .settings])
+        #expect(order.right == [.currency, .teleprompter, .meetings, .keyboardLayout, .caffeine, .settings])
     }
 
     @Test func noNeighbourMeansTheEndOfTheRail() {

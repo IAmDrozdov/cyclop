@@ -168,13 +168,14 @@ does the Teleprompter while its script is empty; `.nonactivatingPanel` allows
 keyboard input without activating the app, so the editor underneath stays
 active. The keyboard goes back on a tab change, on a click into another app —
 which the panel catches as the loss of key status — and simply when the panel
-collapses. Esc does not give it back: in Translate, Currency and Snippets it
-clears the field. Claude is the exception that asks only on a press (see the
+collapses. Esc does not give it back: in Translate, Currency, Layout and Snippets
+it clears the field. Claude is the exception that asks only on a press (see the
 Claude note).
 
 The panel does not try to stay open on account of text typed into it: there is
 one rule for the whole app — open while the pointer is on it. What was typed
-survives, so leaving and coming back is safe at any moment. Pinning was tried
+survives, so leaving and coming back is safe at any moment; Layout is the
+exception, whose text goes with its pane. Pinning was tried
 here and removed: it added a second way to close the panel that had to be
 remembered separately, and a panel that sometimes disobeys the pointer is worse
 than one that always obeys it.
@@ -196,6 +197,15 @@ and there is nowhere to show it above the borderless panel of an app that is
 never active. So the pair is checked through `LanguageAvailability` first, and if
 the pack is missing the panel says so and offers a button into System Settings →
 General → Language & Region → "Translation Languages…".
+
+**Layout.** `KeyboardLayout` is a hard-coded key table for ABC ↔ Russian – PC,
+unshifted and shifted, with nothing read from the system's input sources. The
+direction follows the script, as in Translate, but by majority: more Cyrillic
+than Latin letters goes to ABC, anything else (a tie, no letters) to Russian, and the whole text goes
+one way. A character the table lacks passes through. The Mac "Russian" layout puts
+punctuation elsewhere and is not covered. There is no store: the text is the
+pane's view state, so it is never written anywhere and goes when the pane does.
+Return copies the result, and Shift-Return breaks the line.
 
 **Notch geometry.** The width is `screen.frame.width` minus
 `auxiliaryTopLeftArea` and `auxiliaryTopRightArea`, the height comes from

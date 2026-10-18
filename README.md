@@ -5,8 +5,9 @@
 The MacBook notch as a working tool. Cyclop is invisible at rest; bring the
 pointer to the notch and it unfolds into a panel of tabs: your Claude Code
 sessions and their requests, a shelf for files, clipboard history, snippets,
-offline translation, a keep-awake timer, currency, a teleprompter and meeting
-transcripts. A native SwiftUI/AppKit app for macOS 15 and newer.
+offline translation, a keep-awake timer, currency, a teleprompter, meeting
+transcripts and a fix for text typed in the wrong keyboard layout. A native
+SwiftUI/AppKit app for macOS 15 and newer.
 
 [![build](https://github.com/akalikbergenov/cyclop/actions/workflows/build.yml/badge.svg)](https://github.com/akalikbergenov/cyclop/actions/workflows/build.yml)
 [![Buy Me a Coffee](https://img.shields.io/badge/buy%20me%20a%20coffee-%E2%98%95-FFDD00?style=flat-square&labelColor=000000)](https://buymeacoffee.com/akalikbergenov)
@@ -121,6 +122,14 @@ apart, and the language is detected for each stretch of the other side's speech.
 **Export** puts the transcript and the audio into Downloads. The speech models
 are downloaded once, by a button.
 
+### Layout
+
+`ghbdtn? rfr ltkf&` typed with the wrong layout on: paste or type it, and below
+the field it comes back as `привет, как дела?`, retyped key for key between ABC
+and Russian – PC, punctuation and Shift included. Mostly Cyrillic goes to ABC and
+everything else to Russian. Return or a click copies the result, Esc clears the
+field, and nothing is kept.
+
 ## Permissions
 
 Nothing is asked at launch; each request comes with the first press of the
@@ -145,12 +154,12 @@ entry to Claude Code's settings file and keeps a copy of the file first;
 ## What stays on this Mac
 
 Cyclop opens two kinds of outgoing connection, both described in
-[SECURITY.md](SECURITY.md): the currency rates, and the speech models of Meetings,
-downloaded from Hugging Face when you press the button. Translation and
-transcription run on the Mac. The Claude tab reads Claude Code's session files and
-answers requests through a local socket; only when you approve a plan into a new
-session does Cyclop start `claude` itself, which spends your Claude tokens like
-any session.
+[SECURITY.md](SECURITY.md): the currency rates, and the speech models of
+Meetings, downloaded from Hugging Face when you press the button. Translation,
+transcription and the layout fix run on the Mac. The Claude tab reads Claude
+Code's session files and answers requests through a local socket; only when you
+approve a plan into a new session does Cyclop start `claude` itself, which
+spends your Claude tokens like any session.
 
 What Cyclop keeps is in `~/Library/Application Support/Cyclop/` (`config.json`,
 `snippets.json`, `teleprompter.txt`, the `Meetings/` folder, the last five copies

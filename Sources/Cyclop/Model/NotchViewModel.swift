@@ -4,7 +4,7 @@ import Combine
 @MainActor
 final class NotchViewModel: ObservableObject {
     enum Tab: String, CaseIterable, Identifiable {
-        case claude, shelf, clipboard, snippets, translate, caffeine, currency, teleprompter, meetings, settings
+        case claude, shelf, clipboard, snippets, translate, caffeine, currency, teleprompter, meetings, keyboardLayout, settings
         var id: String { rawValue }
 
         var symbol: String {
@@ -18,6 +18,7 @@ final class NotchViewModel: ObservableObject {
             case .currency: return "dollarsign.circle"
             case .teleprompter: return "text.viewfinder"
             case .meetings: return "waveform"
+            case .keyboardLayout: return "keyboard"
             case .settings: return "gearshape.fill"
             }
         }
@@ -33,6 +34,7 @@ final class NotchViewModel: ObservableObject {
             case .currency: return localized("Currency")
             case .teleprompter: return localized("Teleprompter")
             case .meetings: return localized("Meetings")
+            case .keyboardLayout: return localized("Layout")
             case .settings: return localized("Settings")
             }
         }
@@ -40,7 +42,7 @@ final class NotchViewModel: ObservableObject {
         /// Tabs with a field in them. Landing on one hands it the keyboard, so
         /// that arriving and typing is a single move.
         var needsKeyboard: Bool {
-            self == .translate || self == .currency || self == .snippets
+            self == .translate || self == .currency || self == .snippets || self == .keyboardLayout
         }
 
         /// Tabs whose content needs more than the standard 208 pt.
@@ -64,7 +66,7 @@ final class NotchViewModel: ObservableObject {
         /// tab people actually rest on. Holding an icon moves it (`rails`).
         static let defaultRails = RailOrder(
             left: [.claude, .shelf, .clipboard, .snippets, .translate, .caffeine],
-            right: [.currency, .teleprompter, .meetings, .settings]
+            right: [.currency, .teleprompter, .meetings, .keyboardLayout, .settings]
         )
     }
 
@@ -174,7 +176,7 @@ final class NotchViewModel: ObservableObject {
             meetings.start()
         case .claude:
             claude.beginBackground()
-        case .snippets, .translate, .teleprompter, .settings:
+        case .snippets, .translate, .teleprompter, .keyboardLayout, .settings:
             break
         }
     }
@@ -187,7 +189,7 @@ final class NotchViewModel: ObservableObject {
         case .caffeine: caffeine.endBackground()
         case .meetings: meetings.stop()
         case .claude: claude.endBackground()
-        case .snippets, .translate, .teleprompter, .settings: break
+        case .snippets, .translate, .teleprompter, .keyboardLayout, .settings: break
         }
     }
 

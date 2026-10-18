@@ -138,7 +138,7 @@ struct NotchContentView: View {
             EmptyView()
         case .meetings:
             MeetingsBadge(store: vm.meetings)
-        case .settings:
+        case .keyboardLayout, .settings:
             EmptyView()
         }
     }
@@ -208,6 +208,8 @@ struct NotchContentView: View {
             TeleprompterPane(prompter: vm.teleprompter, wantsKeyboard: $panel.wantsKeyboard)
         case .meetings:
             MeetingsPane(store: vm.meetings)
+        case .keyboardLayout:
+            KeyboardLayoutPane(wantsKeyboard: $panel.wantsKeyboard)
         case .settings:
             SettingsPane(vm: vm, shelf: vm.shelf, screenshots: vm.screenshotFolder)
         }

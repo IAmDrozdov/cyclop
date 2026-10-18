@@ -59,7 +59,7 @@ How far into a physical notch the pointer has to be before the dwell starts coun
 _Avoid_: sensitivity, inset, slack
 
 **Typing tab**:
-A tab that takes the keyboard on arrival without activating Cyclop: Translate, Currency and Snippets, and the Teleprompter while its script is empty. Claude is not one: it takes the keyboard only when the owner asks to type an answer. The keyboard goes back when the tab is left, the panel collapses or another app is clicked; Esc gives it back in no tab; in Translate, Currency and Snippets it clears the field.
+A tab that takes the keyboard on arrival without activating Cyclop: Translate, Currency, Layout and Snippets, and the Teleprompter while its script is empty. Claude is not one: it takes the keyboard only when the owner asks to type an answer. The keyboard goes back when the tab is left, the panel collapses or another app is clicked; Esc gives it back in no tab; in Translate, Currency, Layout and Snippets it clears the field.
 _Avoid_: focus mode
 
 **Pin**:
@@ -104,6 +104,10 @@ _Avoid_: template, favourite, pinned clip
 
 **Translate** «Перевод»:
 Offline translation between Russian and a second language, English or Polish, switched by a click on its column title. Text in Cyrillic goes to the second language and everything else to Russian; the direction comes from the script, not from language detection.
+
+**Layout** «Раскладка»:
+Text typed in the wrong keyboard layout, retyped key for key in the other one: ABC and Russian – PC, punctuation and Shift included. Mostly Cyrillic goes to ABC and everything else to Russian; the direction comes from the script, as in Translate.
+_Avoid_: transliteration (that goes by sound, not by key), layout switcher (nothing is switched in macOS), Punto
 
 **Caffeine** «Кофеин»:
 The tab that keeps the Mac from sleeping: by a caffeine session, or by lid-closed mode.

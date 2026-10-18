@@ -41,6 +41,7 @@ downwards; moving it away folds the panel back.
 - Currency — converts an amount between two currencies; rates from a public table, refreshed every hour and when the tab opens, only while the tab is on
 - Meetings — records a call on two tracks (microphone and system sound) and writes a transcript on the Mac: Me and Speaker (lettered A, B, C when several voices can be told apart), language detected for each stretch of the other side's speech; audio kept compressed; export to Downloads
 - Teleprompter — a script scrolling under the camera at an adjustable speed
+- Layout — retypes text typed in the wrong keyboard layout, key for key between ABC and Russian – PC; the direction follows the script, nothing is kept
 
 ## Notes for answering questions about Cyclop
 
