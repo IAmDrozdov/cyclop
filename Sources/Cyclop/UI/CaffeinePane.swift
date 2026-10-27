@@ -101,6 +101,19 @@ struct CaffeinePane: View {
             TimeLeft(session: caffeine.session)
                 .font(.system(size: 34, weight: .semibold, design: .rounded).monospacedDigit())
                 .foregroundStyle(.white)
+            if case .indefinite = caffeine.session, let startedAt = caffeine.startedAt {
+                HStack(spacing: 6) {
+                    Text("Running for")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(Theme.secondary)
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        Text(TimeLeft.format(context.date.timeIntervalSince(startedAt), roundingUp: false))
+                            .font(.system(size: 13, weight: .medium, design: .rounded).monospacedDigit())
+                            .foregroundStyle(Theme.secondary)
+                    }
+                }
+                .padding(.top, -6)
+            }
             Button {
                 caffeine.stop()
             } label: {
@@ -148,8 +161,9 @@ private struct TimeLeft: View {
         }
     }
 
-    static func format(_ interval: TimeInterval) -> String {
-        let total = max(0, Int(interval.rounded(.up)))
+    /// Rounded up for a countdown (0:00 only at the deadline), down for elapsed time.
+    static func format(_ interval: TimeInterval, roundingUp: Bool = true) -> String {
+        let total = max(0, Int(roundingUp ? interval.rounded(.up) : interval.rounded(.down)))
         let h = total / 3600, m = total % 3600 / 60, s = total % 60
         return h > 0
             ? String(format: "%d:%02d:%02d", h, m, s)

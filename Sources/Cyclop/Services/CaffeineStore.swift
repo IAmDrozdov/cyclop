@@ -209,6 +209,10 @@ final class CaffeineStore: ObservableObject {
 
     var isRunning: Bool { session != .none }
 
+    /// When the running session began; nil with no session. Set together with
+    /// `session`, so the view that draws the elapsed time redraws on that change.
+    private(set) var startedAt: Date?
+
     private let port: PowerPort
     private let onMinutesChange: (Int) -> Void
     private let onLidClosedModeChange: (Bool) -> Void
@@ -238,14 +242,14 @@ final class CaffeineStore: ObservableObject {
 
     // MARK: - Sessions
 
-    func startIndefinite() {
-        set(.indefinite)
+    func startIndefinite(now: Date = Date()) {
+        set(.indefinite, now: now)
     }
 
     /// For the duration on the wheel. Zero is no session at all.
     func startTimed(now: Date = Date()) {
         guard minutes > 0 else { return }
-        set(.timed(until: now.addingTimeInterval(TimeInterval(minutes * 60))))
+        set(.timed(until: now.addingTimeInterval(TimeInterval(minutes * 60))), now: now)
     }
 
     func stop() {
@@ -258,8 +262,9 @@ final class CaffeineStore: ObservableObject {
         if case .timed(let until) = session, until <= now { set(.none) }
     }
 
-    private func set(_ new: Session) {
+    private func set(_ new: Session, now: Date = Date()) {
         guard new != session else { return }
+        startedAt = new == .none ? nil : now
         session = new
         syncHold()
         expiry?.invalidate()

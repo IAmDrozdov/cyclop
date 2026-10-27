@@ -83,6 +83,20 @@ struct CaffeineStoreTests {
         #expect(power.holds == 0)
     }
 
+    /// Время работы отсчитывается от начала сессии; без сессии отметки нет.
+    @Test func aSessionRemembersWhenItBeganAndStopForgetsIt() {
+        let (store, _) = Self.makeStore()
+        let start = Date(timeIntervalSince1970: 1_000_000)
+        #expect(store.startedAt == nil)
+        store.startIndefinite(now: start)
+        #expect(store.startedAt == start)
+        // Повторный запуск того же не сдвигает начало: сессия не прерывалась.
+        store.startIndefinite(now: start.addingTimeInterval(60))
+        #expect(store.startedAt == start)
+        store.stop()
+        #expect(store.startedAt == nil)
+    }
+
     // MARK: - Сессия по таймеру
 
     @Test func aTimedSessionKeepsTheHoldBeforeItsDeadlineAndDropsItAtIt() {
