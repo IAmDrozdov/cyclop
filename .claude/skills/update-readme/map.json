@@ -1,6 +1,6 @@
 {
-  "synced": "023c364",
-  "seen": {},
+  "synced": "e7a8388",
+  "seen": {".claude/skills/update-readme/shoot.sh": "2e2455989d0a54ab8103a1503ef2454435f4a8da", "Sources/Cyclop/App/Demo.swift": "28d4bd1decfe76b47cd7f3471e3b47bcd388ca0e", "Sources/Cyclop/Notch/NotchController.swift": "da472285c6800844f02512bfac856388b87fc508", "Sources/Cyclop/UI/KeyboardLayoutPane.swift": "10881ad5ecc04930fe317413a0c074e9adfed55f", "docs/architecture.md": "04cb44bc853c3e8b14f8ba547fd6f85f666ac8ef", "docs/architecture.ru.md": "4220bbc4da49309a22eb5cd7097e8d654571e0f2"},
   "pending": [],
   "copies": {"docs/panel.png": "shelf.png"},
   "vars": {
@@ -25,6 +25,7 @@
     {"heading": "Currency", "heading_ru": "Валюта", "paths": ["{svc}/CurrencyStore.swift", "{ui}/CurrencyPane.swift"]},
     {"heading": "Teleprompter", "heading_ru": "Телесуфлёр", "paths": ["{svc}/TeleprompterStore.swift", "{ui}/TeleprompterPane.swift", "{svc}/DebouncedWrite.swift"]},
     {"heading": "Meetings", "heading_ru": "Встречи", "paths": ["{svc}/Meetings/", "{ui}/MeetingsPane.swift", "Scripts/build-localvqe.sh"]},
+    {"heading": "Layout", "heading_ru": "Раскладка", "paths": ["{svc}/KeyboardLayout.swift", "{ui}/KeyboardLayoutPane.swift"]},
     {"heading": "To-Do", "heading_ru": "Дела", "paths": ["{svc}/TodoStore.swift", "{svc}/ReminderPort.swift", "{ui}/TodoPane.swift", "Sources/Cyclop/App/ReminderCenter.swift"]},
     {"heading": "Permissions", "heading_ru": "Разрешения", "paths": ["Scripts/bundle.sh", "Resources/Cyclop.entitlements", "SECURITY.md", "{svc}/Claude/ClaudeOpener.swift", "{svc}/Claude/ClaudeSettingsEdit.swift", "{svc}/Claude/ClaudeSettingsFile.swift", "{svc}/Meetings/MeetingRecorder.swift", "{svc}/Meetings/MeetingStore.swift", "{svc}/ShelfStore.swift"]},
     {"heading": "What stays on this Mac", "heading_ru": "Что остаётся на этом Mac", "paths": ["{svc}/Support.swift", "{svc}/ConfigStore.swift", "{svc}/ScreenshotVault.swift", "{svc}/CurrencyStore.swift", "{svc}/Meetings/ParakeetEngine.swift", "{svc}/Meetings/SpeechModels.swift", "{svc}/Claude/ClaudeListener.swift", "SECURITY.md"]},
@@ -47,6 +48,7 @@
     {"file": "currency.png", "kind": "short", "scene": "currency", "paths": ["{ui}/CurrencyPane.swift", "{svc}/CurrencyStore.swift"]},
     {"file": "teleprompter.png", "kind": "tall", "scene": "teleprompter", "paths": ["{ui}/TeleprompterPane.swift", "{svc}/TeleprompterStore.swift"]},
     {"file": "meetings.png", "kind": "short", "scene": "meetings", "paths": ["{ui}/MeetingsPane.swift", "{svc}/Meetings/"]},
+    {"file": "layout.png", "kind": "short", "scene": "layout", "paths": ["{ui}/KeyboardLayoutPane.swift", "{svc}/KeyboardLayout.swift"]},
     {"file": "todo.png", "kind": "short", "scene": "todo", "paths": ["{ui}/TodoPane.swift", "{svc}/TodoStore.swift"]}
   ]
 }
