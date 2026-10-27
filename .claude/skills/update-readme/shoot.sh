@@ -13,7 +13,7 @@ MAX_BYTES=300000
 
 # name:tab[:request]. The request scene sends one permission request through the real hook relay.
 ALL_SCENES=(claude-request:claude:request shelf:shelf clipboard:clipboard snippets:snippets translate:translate
-    caffeine:caffeine currency:currency teleprompter:teleprompter meetings:meetings todo:todo claude:claude)
+    caffeine:caffeine currency:currency teleprompter:teleprompter meetings:meetings layout:keyboardLayout todo:todo claude:claude)
 
 SCENES=()
 while [ $# -gt 0 ]; do

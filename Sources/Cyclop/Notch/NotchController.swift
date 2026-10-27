@@ -44,7 +44,10 @@ final class NotchController {
         vm.onOpenForReminder = { [weak self] in self?.target()?.openForRequest(foldsWithRequests: false) }
         vm.claude.onRequestsGone = { [weak self] in self?.panels.values.forEach { $0.requestsEnded() } }
         #if CYCLOP_DEMO
-        Demo.present(vm: vm) { [weak self] in self?.target() }
+        // The sharpest screen, not the pointer's: the pictures come out the same size wherever the pointer is.
+        Demo.present(vm: vm) { [weak self] in
+            self?.panels.values.max { $0.geometry.screen.backingScaleFactor < $1.geometry.screen.backingScaleFactor }
+        }
         #endif
 
         vm.teleprompter.$isRunning

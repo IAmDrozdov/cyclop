@@ -8,7 +8,11 @@ struct KeyboardLayoutPane: View {
     @Binding var wantsKeyboard: Bool
 
     @FocusState private var focused: Bool
+    #if CYCLOP_DEMO
+    @State private var input = Demo.layoutText
+    #else
     @State private var input = ""
+    #endif
     @State private var copied = false
 
     private var output: String { KeyboardLayout.retype(input) }

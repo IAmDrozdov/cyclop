@@ -406,6 +406,11 @@ enum Demo {
         ("eth", "Ethereum"), ("usdt", "Tether"), ("cad", "Canadian Dollar"), ("sek", "Swedish Krona"),
     ]
 
+    // MARK: - Layout
+
+    /// What the Layout pane starts with: a sentence typed in ABC with the Russian layout meant.
+    static let layoutText = "Cjpdjy gthtyjcbncz yf xtndthu? yfgbib vyt gjckt dcnhtxb"
+
     // MARK: - Translate
 
     /// What the on-device model gives for the demo sentence; any other text comes back as it went in.

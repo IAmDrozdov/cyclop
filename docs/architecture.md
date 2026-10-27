@@ -208,8 +208,8 @@ pane's view state, so it is never written anywhere and goes when the pane does.
 Return copies the result, and Shift-Return breaks the line.
 
 **To-Do.** `TodoStore` keeps the tasks in `todo.json`: `days` maps `YYYY-MM-DD` to
-the day's tasks, newest first. A day runs from 02:00 to 02:00 — the date of the
-moment two hours earlier in the store's calendar — so a task written at half past
+the day's tasks, newest first. A day runs from 02:00 to 02:00 — the date on the
+calendar's wall clock, where the hours before 02:00 count as the day before — so a task written at half past
 midnight is the day before's, and a panel left open across 02:00 keeps the day it
 showed until it next opens. Every arrival at the tab and every opening of a panel
 on it shows today, except an opening from a reminder. The arrows step one calendar

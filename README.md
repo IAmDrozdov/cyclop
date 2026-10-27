@@ -89,7 +89,8 @@ packs; the tab says so and opens the settings screen that downloads them.
 <img src="docs/images/readme/caffeine.png" alt="The Caffeine tab with a Stay Awake Indefinitely button, an hour and minute wheel set to 1 h 30 min, a Start button and a Stay Awake with the Lid Closed switch" width="644">
 
 Keeps the Mac from sleeping: indefinitely, or for the time on the wheel. Only
-the system stays awake; the screen still dims and locks on schedule. **Stay
+the system stays awake; the screen still dims and locks on schedule. An
+indefinite session shows how long it has been running. **Stay
 Awake with the Lid Closed** keeps it working with the lid shut, so agents run on
 while you are away. A session ends when you stop it, when the tab is switched
 off, or when Cyclop quits.
@@ -125,6 +126,8 @@ are downloaded once, by a button.
 
 ### Layout
 
+<img src="docs/images/readme/layout.png" alt="The Layout tab: a sentence typed with the wrong layout on in the field, and the same keystrokes in Russian below it" width="644">
+
 `ghbdtn? rfr ltkf&` typed with the wrong layout on: paste or type it, and below
 the field it comes back as `привет, как дела?`, retyped key for key between ABC
 and Russian – PC, punctuation and Shift included. Mostly Cyrillic goes to ABC and
@@ -133,7 +136,7 @@ field, and nothing is kept.
 
 ### To-Do
 
-<img src="docs/images/readme/todo.png" alt="The To-Do tab on today: a field with a bell, and four tasks, one struck through as done and one with a reminder at 2:59 PM" width="644">
+<img src="docs/images/readme/todo.png" alt="The To-Do tab on today: a field with a bell, and four tasks, one struck through as done and one with a reminder" width="644">
 
 One list of tasks for each day, work and personal together, for logging what you
 did and planning what you mean to do. It opens on today: type a task into the
@@ -149,8 +152,8 @@ done.
 The bell next to the field sets a reminder: **In** a number of minutes, or **At** a
 time of day (the next time the clock shows it). It rings as an ordinary macOS
 notification with the task's text, or only *Reminder* while **Hide Contents**
-covers To-Do (a section that starts uncovered: tick it once). A click on it opens the panel on that task's day. Marking a task done
-or deleting it cancels its reminder; switching the tab off withdraws every
+covers To-Do (a section that starts uncovered: tick it once). A click on it opens
+the panel on that task's day. Marking a task done or deleting it cancels its reminder; switching the tab off withdraws every
 reminder, and switching it on brings back those still to come. The tasks are in
 `todo.json`, which can be edited by hand.
 
