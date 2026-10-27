@@ -12,6 +12,7 @@
 "Meetings" = "Meetings";
 "Currency" = "Currency";
 "Layout" = "Layout";
+"To-Do" = "To-Do";
 "Settings" = "Settings";
 
 /* Menu bar */
@@ -68,6 +69,23 @@
 "Delete" = "Delete";
 "Nothing here yet — add with +" = "Nothing here yet — add with +";
 "snippets.json is broken — click to open; nothing is overwritten" = "snippets.json is broken — click to open; nothing is overwritten";
+
+/* To-Do */
+"Today" = "Today";
+"Yesterday" = "Yesterday";
+"Add a task" = "Add a task";
+"todo.json is broken — click to open; nothing is overwritten" = "todo.json is broken — click to open; nothing is overwritten";
+"Remind me" = "Remind me";
+"In" = "In";
+"At" = "At";
+"%d min" = "%d min";
+"%d h" = "%d h";
+"Minutes" = "Minutes";
+"Set" = "Set";
+"Remove" = "Remove";
+"Reminder" = "Reminder";
+"Notifications are off" = "Notifications are off";
+"Open Notifications Settings" = "Open Notifications Settings";
 
 /* Translate */
 "Translation Languages…" = "Translation Languages…";

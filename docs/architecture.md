@@ -137,7 +137,7 @@ would have required Accessibility.
 
 **Hiding contents.** The "Hide Contents" menu bar item covers what the tabs
 show with a field of twinkling dots — for a screen-shared call, a stream, or a
-café. Enabled as a whole or per section — clipboard, snippets and Claude —
+café. Enabled as a whole or per section — clipboard, snippets, Claude and to-do —
 and off by default. A hidden row is not drawn at all: this is no blur, there is
 nothing in the frame to recover, and the field covers the whole row rather than
 tracing the glyphs — a silhouette would give away the length. The eye on a row
@@ -168,7 +168,7 @@ does the Teleprompter while its script is empty; `.nonactivatingPanel` allows
 keyboard input without activating the app, so the editor underneath stays
 active. The keyboard goes back on a tab change, on a click into another app —
 which the panel catches as the loss of key status — and simply when the panel
-collapses. Esc does not give it back: in Translate, Currency, Layout and Snippets
+collapses. Esc does not give it back: in Translate, Currency, Layout, Snippets and To-Do
 it clears the field. Claude is the exception that asks only on a press (see the
 Claude note).
 
@@ -206,6 +206,38 @@ one way. A character the table lacks passes through. The Mac "Russian" layout pu
 punctuation elsewhere and is not covered. There is no store: the text is the
 pane's view state, so it is never written anywhere and goes when the pane does.
 Return copies the result, and Shift-Return breaks the line.
+
+**To-Do.** `TodoStore` keeps the tasks in `todo.json`: `days` maps `YYYY-MM-DD` to
+the day's tasks, newest first. A day runs from 02:00 to 02:00 — the date of the
+moment two hours earlier in the store's calendar — so a task written at half past
+midnight is the day before's, and a panel left open across 02:00 keeps the day it
+showed until it next opens. Every arrival at the tab and every opening of a panel
+on it shows today, except an opening from a reminder. The arrows step one calendar
+day, empty days included; nothing is carried forward. Time is a `now:` parameter and
+the calendar is given, so the tests fix both; the file is re-read before every
+change and a file that no longer parses is never written over, as in Snippets.
+
+A reminder is a macOS notification scheduled at an exact date through
+`ReminderPort`; the system holds it, so it rings with Cyclop closed and quitting
+withdraws nothing (`stop()` runs `stopBackground` for every tab, and for To-Do that
+does nothing). Only switching the tab off withdraws the tab's notifications, and
+the `remindAt` stays in the file: switching it on, and every launch, schedules again
+what is still to come, by task id, so doing it twice never doubles one. The first
+`setReminder` asks for the permission, never launch. The notification's identifier
+is the task's id; a click on it reaches `NotchViewModel.openReminder` through
+`ReminderCenter`, set as the center's delegate in `applicationWillFinishLaunching`
+so a click that launched Cyclop is not lost. That opens the task's day with the task
+highlighted, and brings a panel out through the Claude request path (the screen under
+the pointer, waiting for the pointer, no keyboard) when none is showing — unlike a
+request's, that panel does not fold when Claude's last request goes away.
+
+**The reminder card and the pointer.** The bell's chooser is drawn inside the panel,
+over the pane, and is not an `NSPopover`. A popover is a window of its own: the
+pointer on it is outside the panel's close rect, so the panel would collapse under
+it, and its fields would need a key window in an app that is never active. Drawn
+inside the panel, the pointer on the card is on the panel and its fields type
+through the panel's own keyboard, so the pointer rule stays the one rule. Esc, a
+click outside the card, or a choice closes it.
 
 **Notch geometry.** The width is `screen.frame.width` minus
 `auxiliaryTopLeftArea` and `auxiliaryTopRightArea`, the height comes from
@@ -453,4 +485,4 @@ while screenshot saving is off — it used to be encoded to PNG in full and thro
 away. Every timer carries a tolerance so the system can coalesce wake-ups. And
 no leaks: `leaks` against the live process finds zero.
 
-**The demo build.** The README pictures are taken from `./Scripts/bundle.sh demo`, a separate bundle, `build/Cyclop Demo.app` with the bundle id `com.cyclop.app.demo`, compiled with `-DCYCLOP_DEMO`. Everything demo-specific sits under `#if CYCLOP_DEMO`, so a release binary does not contain it, and its own bundle id gives it its own preferences domain without touching the stores that read `UserDefaults`. It refuses to start under another bundle id, without `CYCLOP_DEMO_DIR` holding the `.cyclop-demo` mark the shooter leaves, and without `CYCLOP_CLAUDE_SETTINGS` inside that folder, rather than fall back to the real folders. `Demo.swift` seeds the folder the way the app writes it: the config, snippets, teleprompter script and shelf through the stores' own writers, the meetings through Start and Stop Recording on a clock it sets, with silent tracks and a speech engine that returns a script, then the store's own processing; the Claude session files in the format Claude Code writes, and the connection through Connect to Claude on the throwaway settings file. Nothing it does reaches the network or the owner's folders: currency answers come from a table, translation from a fixed pair, the power port and the clipboard poll are stand-ins. The panel opens on `CYCLOP_DEMO_TAB` the way a Claude request opens it and stays open whatever the pointer does; when the content has settled the app writes `ready.json` with its window number and the body's rect, which `.claude/skills/update-readme/shoot.sh` crops from a `screencapture -l` of that window. The request picture goes through the real relay (`--claude-relay`) to the demo socket. CI builds the demo bundle too and checks that the release binary holds none of it.
+**The demo build.** The README pictures are taken from `./Scripts/bundle.sh demo`, a separate bundle, `build/Cyclop Demo.app` with the bundle id `com.cyclop.app.demo`, compiled with `-DCYCLOP_DEMO`. Everything demo-specific sits under `#if CYCLOP_DEMO`, so a release binary does not contain it, and its own bundle id gives it its own preferences domain without touching the stores that read `UserDefaults`. It refuses to start under another bundle id, without `CYCLOP_DEMO_DIR` holding the `.cyclop-demo` mark the shooter leaves, and without `CYCLOP_CLAUDE_SETTINGS` inside that folder, rather than fall back to the real folders. `Demo.swift` seeds the folder the way the app writes it: the config, snippets, teleprompter script and shelf through the stores' own writers, the meetings through Start and Stop Recording on a clock it sets, with silent tracks and a speech engine that returns a script, then the store's own processing; the Claude session files in the format Claude Code writes, and the connection through Connect to Claude on the throwaway settings file. Nothing it does reaches the network or the owner's folders: currency answers come from a table, translation from a fixed pair, the power port, the reminder port and the clipboard poll are stand-ins (the To-Do file is written by hand, with days counted from the real clock and one reminder still to come, and the demo never asks macOS for notifications). The panel opens on `CYCLOP_DEMO_TAB` the way a Claude request opens it and stays open whatever the pointer does; when the content has settled the app writes `ready.json` with its window number and the body's rect, which `.claude/skills/update-readme/shoot.sh` crops from a `screencapture -l` of that window. The request picture goes through the real relay (`--claude-relay`) to the demo socket. CI builds the demo bundle too and checks that the release binary holds none of it.

@@ -11,6 +11,7 @@
 "Meetings" = "Встречи";
 "Currency" = "Валюта";
 "Layout" = "Раскладка";
+"To-Do" = "Дела";
 "Settings" = "Настройки";
 
 /* Меню-бар */
@@ -67,6 +68,23 @@
 "Delete" = "Удалить";
 "Nothing here yet — add with +" = "Пока пусто — добавь через +";
 "snippets.json is broken — click to open; nothing is overwritten" = "snippets.json не читается — нажми, чтобы открыть; поверх ничего не пишется";
+
+/* Дела */
+"Today" = "Сегодня";
+"Yesterday" = "Вчера";
+"Add a task" = "Добавить дело";
+"todo.json is broken — click to open; nothing is overwritten" = "todo.json не читается — нажми, чтобы открыть; поверх ничего не пишется";
+"Remind me" = "Напомнить";
+"In" = "Через";
+"At" = "В";
+"%d min" = "%d мин";
+"%d h" = "%d ч";
+"Minutes" = "Минуты";
+"Set" = "Задать";
+"Remove" = "Убрать";
+"Reminder" = "Напоминание";
+"Notifications are off" = "Уведомления выключены";
+"Open Notifications Settings" = "Открыть настройки уведомлений";
 
 /* Перевод */
 "Translation Languages…" = "Языки перевода…";

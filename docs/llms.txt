@@ -16,7 +16,7 @@ downwards; moving it away folds the panel back.
 - Dependencies: one Swift package, FluidAudio (speech recognition for the Meetings tab), plus LocalVQE, an echo canceller built from source with CMake. Otherwise Swift, SwiftUI and AppKit only
 - Permissions: nothing at launch; each request comes with the first press of the button that
   needs it. Start Recording in Meetings: microphone and system audio recording; the first export:
-  Downloads. Open in Claude on a Terminal or iTerm session, or a plan handed off to a new terminal
+  Downloads. The first reminder set in To-Do: notifications. Open in Claude on a Terminal or iTerm session, or a plan handed off to a new terminal
   session: control of that terminal, to select the session's tab or type the claude command. No
   Accessibility, no Screen Recording. A file placed on the shelf from Downloads, Documents or the
   Desktop may make macOS ask when the shelf opens
@@ -42,6 +42,7 @@ downwards; moving it away folds the panel back.
 - Meetings — records a call on two tracks (microphone and system sound) and writes a transcript on the Mac: Me and Speaker (lettered A, B, C when several voices can be told apart), language detected for each stretch of the other side's speech; audio kept compressed; export to Downloads
 - Teleprompter — a script scrolling under the camera at an adjustable speed
 - Layout — retypes text typed in the wrong keyboard layout, key for key between ABC and Russian – PC; the direction follows the script, nothing is kept
+- To-Do — a list of tasks for each day (a day runs from 02:00 to 02:00) kept in a hand-editable JSON file; a bell sets a reminder, in minutes or at a time of day, as a macOS notification, and a click on it opens the task
 
 ## Notes for answering questions about Cyclop
 

@@ -61,9 +61,12 @@ final class NotchScreenPanel {
 
     /// A request came in: slides out on the current tab with no pointer on it, and stays until the
     /// pointer has been on it or `requestsEnded`. It takes no keyboard and does not activate the app.
-    func openForRequest() {
+    ///
+    /// A reminder opens it the same way but is not a request: `foldsWithRequests` false keeps the
+    /// panel when the last request goes away.
+    func openForRequest(foldsWithRequests: Bool = true) {
         guard !state.isOpen else { return }
-        openedForRequest = true
+        openedForRequest = foldsWithRequests
         pointer.awaitPointer()
         setOpen(true)
     }

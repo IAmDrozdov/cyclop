@@ -41,6 +41,7 @@ final class NotchController {
         // A request slides the panel out on the screen being looked at, and the last one going
         // away folds every panel that came out for it.
         vm.onOpenForRequest = { [weak self] in self?.target()?.openForRequest() }
+        vm.onOpenForReminder = { [weak self] in self?.target()?.openForRequest(foldsWithRequests: false) }
         vm.claude.onRequestsGone = { [weak self] in self?.panels.values.forEach { $0.requestsEnded() } }
         #if CYCLOP_DEMO
         Demo.present(vm: vm) { [weak self] in self?.target() }
@@ -73,6 +74,11 @@ final class NotchController {
     /// already on, since that is the screen being looked at.
     func toggle() {
         target()?.toggle()
+    }
+
+    /// A click on a reminder's notification.
+    func openReminder(_ id: String) {
+        vm?.openReminder(id)
     }
 
     /// What the menu bar switches. Handed out rather than wrapped: the menu

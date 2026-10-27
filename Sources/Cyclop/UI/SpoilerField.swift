@@ -117,6 +117,8 @@ struct SpoilerText: View {
     /// the text itself: identical strings would then draw identical dust, and
     /// "these two rows hold the same thing" is worth hiding too.
     var seed: UInt64 = 0x9E3779B97F4A7C15
+    /// A long text wraps over several lines instead of being cut to one.
+    var wraps = false
 
     var body: some View {
         if hidden {
@@ -134,8 +136,9 @@ struct SpoilerText: View {
             Text(text)
                 .font(font)
                 .foregroundStyle(color)
-                .lineLimit(1)
+                .lineLimit(wraps ? nil : 1)
                 .truncationMode(.middle)
+                .fixedSize(horizontal: false, vertical: wraps)
         }
     }
 }

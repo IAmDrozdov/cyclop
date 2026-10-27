@@ -16,7 +16,8 @@ struct RailOrderTests {
             right: ["claude", "settings"]
         )
         #expect(order.left.prefix(2) == [.shelf, .claude])
-        #expect(order.right.first == .settings)
+        // «Настройки» остаются последними: недостающие вкладки встают перед ними.
+        #expect(order.right.last == .settings)
         #expect(!order.right.contains(.claude))
     }
 
@@ -26,8 +27,25 @@ struct RailOrderTests {
             left: ["claude", "shelf", "clipboard", "snippets", "translate", "caffeine"],
             right: ["settings", "currency", "teleprompter"]
         )
-        #expect(order.right == [.settings, .currency, .teleprompter, .meetings, .keyboardLayout])
+        // Настройки не в конце: дописанное идёт после них, в порядке по умолчанию.
+        #expect(order.right == [.settings, .currency, .teleprompter, .meetings, .keyboardLayout, .todo])
         #expect(order.left == Self.defaults.left)
+    }
+
+    @Test func aTabTheFileDoesNotMentionGoesJustBeforeSettingsWhenTheRailEndsWithIt() {
+        // Сохранённый порядок владельца: правая рельса кончается «Настройками».
+        let order = RailOrder.normalized(
+            left: ["claude", "shelf", "clipboard", "snippets", "translate", "caffeine"],
+            right: ["currency", "teleprompter", "meetings", "settings"]
+        )
+        #expect(order.right == [.currency, .teleprompter, .meetings, .keyboardLayout, .todo, .settings])
+        #expect(order.left == Self.defaults.left)
+    }
+
+    @Test func withNoSavedOrderTheRightRailEndsTodoThenSettings() {
+        let order = RailOrder.normalized(left: [], right: [])
+        #expect(order.right.suffix(2) == [.todo, .settings])
+        #expect(order.left == [.claude, .shelf, .clipboard, .snippets, .translate, .caffeine])
     }
 
     @Test func everyTabEndsUpOnExactlyOneRail() {
@@ -48,7 +66,7 @@ struct RailOrderTests {
     @Test func movingToTheOtherRail() {
         let order = Self.defaults.moving(.caffeine, toRight: true, before: .settings)
         #expect(order.left == [.claude, .shelf, .clipboard, .snippets, .translate])
-        #expect(order.right == [.currency, .teleprompter, .meetings, .keyboardLayout, .caffeine, .settings])
+        #expect(order.right == [.currency, .teleprompter, .meetings, .keyboardLayout, .todo, .caffeine, .settings])
     }
 
     @Test func noNeighbourMeansTheEndOfTheRail() {

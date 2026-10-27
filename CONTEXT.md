@@ -59,7 +59,7 @@ How far into a physical notch the pointer has to be before the dwell starts coun
 _Avoid_: sensitivity, inset, slack
 
 **Typing tab**:
-A tab that takes the keyboard on arrival without activating Cyclop: Translate, Currency, Layout and Snippets, and the Teleprompter while its script is empty. Claude is not one: it takes the keyboard only when the owner asks to type an answer. The keyboard goes back when the tab is left, the panel collapses or another app is clicked; Esc gives it back in no tab; in Translate, Currency, Layout and Snippets it clears the field.
+A tab that takes the keyboard on arrival without activating Cyclop: Translate, Currency, Layout, Snippets and To-Do, and the Teleprompter while its script is empty. Claude is not one: it takes the keyboard only when the owner asks to type an answer. The keyboard goes back when the tab is left, the panel collapses or another app is clicked; Esc gives it back in no tab; in Translate, Currency, Layout, Snippets and To-Do it clears the field.
 _Avoid_: focus mode
 
 **Pin**:
@@ -158,6 +158,26 @@ _Avoid_: prompter
 **Script** «сценарий»:
 The teleprompter's text.
 
+**To-Do** «Дела»:
+The tab that keeps a list of tasks for each day: what the owner means to do and what they did, at work or not, with nothing to tell the two apart. It opens on today; arrows step one day back at a time, and forward no further than today.
+_Avoid_: Notes (the tab the fork deleted), Today, journal (that belongs to Meetings), checklist
+
+**Task** «дело»:
+One line in a day of To-Do, done or not. It stays on the day it was written: checking or unchecking it removes nothing, and a task not done by the end of its day is not carried to the next.
+_Avoid_: note, item, todo, entry
+
+**Day** «день» (in To-Do):
+The span a task belongs to, from 02:00 to 02:00, so a task written at half past midnight belongs to the day before. Days follow one another, empty ones included.
+_Avoid_: date
+
+**Done** «сделано»:
+A checked task. One that is not checked is not done; there is no third state.
+_Avoid_: open (that is the panel's state), completed, closed
+
+**Reminder** «напоминание» (In «Через», At «В»):
+A macOS notification about one task, set to come in so many minutes or at a time of day. A task has at most one; a new one replaces it, and marking the task done or deleting it cancels it.
+_Avoid_: alarm, alert, timer (one kind of reminder), Reminders (Apple's app, which Cyclop does not use)
+
 **Claude** «Claude»:
 The tab that shows the Claude sessions on this Mac and lets a request be answered without switching to Claude.
 _Avoid_: Agents, Sessions (as its name), chat
@@ -208,7 +228,7 @@ A menu bar option that covers what chosen sections show with a field of drifting
 _Avoid_: privacy mode, blur, spoiler
 
 **Section**:
-One tab's share of Hide Contents: clipboard, snippets or Claude. The Claude section covers the names of Claude sessions and the text of requests, and a covered request cannot be answered until it is revealed.
+One tab's share of Hide Contents: clipboard, snippets, Claude or to-do. The Claude section covers the names of Claude sessions and the text of requests, and a covered request cannot be answered until it is revealed.
 _Avoid_: category
 
 **Reveal** (Show «Показать»):

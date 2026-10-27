@@ -1,16 +1,26 @@
 import AppKit
+import UserNotifications
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var controller: NotchController?
+    private let reminderCenter = ReminderCenter()
     private var statusItem: NSStatusItem?
     private var privacyItem: NSMenuItem?
     private var privacyAllItem: NSMenuItem?
     private var privacySectionItems: [PrivacyMode.Section: NSMenuItem] = [:]
 
+    /// Before launch ends, or a click on a reminder that launched Cyclop would be lost.
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        #if !CYCLOP_DEMO
+        UNUserNotificationCenter.current().delegate = reminderCenter
+        #endif
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         controller = NotchController()
         controller?.install()
+        reminderCenter.onOpen = { [weak controller] id in controller?.openReminder(id) }
         installStatusItem()
     }
 

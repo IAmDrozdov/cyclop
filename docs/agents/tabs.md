@@ -7,7 +7,7 @@ A tab is a case of `NotchViewModel.Tab`, a pane view in `Sources/Cyclop/UI/<Name
 In `Sources/Cyclop/Model/NotchViewModel.swift`:
 
 - `Tab`: `symbol` (an SF Symbol), `title`, `needsKeyboard` (typing tab), `wantsTallBody`, `canHide`.
-- `Tab.defaultRails`: the order before the owner rearranges it. A new tab goes on one of its rails; `RailOrder.normalized` then appends it to that rail for owners whose `config.json` already has a saved order (`rails`).
+- `Tab.defaultRails`: the order before the owner rearranges it. A new tab goes on one of its rails; `RailOrder.normalized` then adds it to that rail for owners whose `config.json` already has a saved order (`rails`): just before Settings when that rail ends with Settings, at the end otherwise.
 - The store property and its line in `init`.
 - `startBackground(of:)` and `stopBackground(of:)`, which list every tab, no-op ones included.
 - `setPanelActive(_:)`, for what follows the panel opening: the flag the header's forwarding reads, and the shelf's first refresh from disk.
@@ -48,6 +48,7 @@ Elsewhere:
 ## Rules
 
 - Background work runs only while the tab is visible: start it in `startBackground(of:)`, stop it in `stopBackground(of:)`.
+- The one exception: To-Do's reminders are withdrawn on the switch-off path of `setVisible`, not in `stopBackground`, because `stop()` runs `stopBackground` for every tab on quit and quitting must leave reminders in the system.
 - Every tab except Settings can be switched off (`canHide`); a rarely used one has to be.
 - The left rail holds the tabs glanced at most often; rarer modes go to the right rail, Settings last.
 
@@ -60,4 +61,4 @@ Elsewhere:
 
 - `./Scripts/bundle.sh`, `./Scripts/test.sh` and `./Scripts/check-strings.py` pass.
 - A search for every name of the tab finds only the hits you meant to keep. Join the case, the English and Russian titles, the type names and the words the prose uses for its parts: for Translate, `/usr/bin/grep -rniIE 'translat|перевод' Sources Tests Resources Scripts .github docs .claude Package.swift *.md`. Hits in `docs/releases/` are history and stay. Words like "notes" also match release notes.
-- In the running app (the `run-cyclop` skill) the rails show the intended icons in the intended order (with a saved order, the new tab at the end of its rail).
+- In the running app (the `run-cyclop` skill) the rails show the intended icons in the intended order (with a saved order, the new tab just before Settings when the rail ends with it, otherwise at the end).

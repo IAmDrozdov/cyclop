@@ -4,8 +4,9 @@ struct RailOrder: Equatable {
     var right: [NotchViewModel.Tab]
 
     /// The saved order made whole: unknown and repeated names dropped, and a
-    /// tab the file does not mention (one added in a later version) appended to
-    /// its default rail, so every tab is on exactly one rail.
+    /// tab the file does not mention (one added in a later version) put on its
+    /// default rail, so every tab is on exactly one rail. It goes just before
+    /// Settings when that rail ends with Settings, and at the end otherwise.
     static func normalized(left: [String], right: [String]) -> RailOrder {
         var seen = Set<NotchViewModel.Tab>()
         func tabs(_ raw: [String]) -> [NotchViewModel.Tab] {
@@ -13,8 +14,8 @@ struct RailOrder: Equatable {
         }
         var order = RailOrder(left: tabs(left), right: tabs(right))
         let defaults = NotchViewModel.Tab.defaultRails
-        order.left += defaults.left.filter { !seen.contains($0) }
-        order.right += defaults.right.filter { !seen.contains($0) }
+        for tab in defaults.left where !seen.contains(tab) { order.left.addingBeforeSettings(tab) }
+        for tab in defaults.right where !seen.contains(tab) { order.right.addingBeforeSettings(tab) }
         return order
     }
 
@@ -30,5 +31,11 @@ struct RailOrder: Equatable {
             order.left.insert(tab, at: before.flatMap(order.left.firstIndex(of:)) ?? order.left.endIndex)
         }
         return order
+    }
+}
+
+private extension Array where Element == NotchViewModel.Tab {
+    mutating func addingBeforeSettings(_ tab: Element) {
+        insert(tab, at: last == .settings ? count - 1 : count)
     }
 }

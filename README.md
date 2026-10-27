@@ -6,7 +6,8 @@ The MacBook notch as a working tool. Cyclop is invisible at rest; bring the
 pointer to the notch and it unfolds into a panel of tabs: your Claude Code
 sessions and their requests, a shelf for files, clipboard history, snippets,
 offline translation, a keep-awake timer, currency, a teleprompter, meeting
-transcripts and a fix for text typed in the wrong keyboard layout. A native
+transcripts, a fix for text typed in the wrong keyboard layout and a to-do list
+for each day with reminders. A native
 SwiftUI/AppKit app for macOS 15 and newer.
 
 [![build](https://github.com/akalikbergenov/cyclop/actions/workflows/build.yml/badge.svg)](https://github.com/akalikbergenov/cyclop/actions/workflows/build.yml)
@@ -29,8 +30,8 @@ draws one at the top centre of the screen.
 Hold an icon (or press it hard on a Force Touch trackpad) to lift it, then drag
 it along its rail or onto the other one. **Settings → Cyclop → Show in Panel**
 switches any tab off: its icon leaves the rail and its background work stops. The
-menu bar icon opens the panel, covers the contents of Clipboard, Snippets and
-Claude (**Hide Contents**) and quits.
+menu bar icon opens the panel, covers the contents of Clipboard, Snippets,
+Claude and To-Do (**Hide Contents**) and quits.
 
 ### Claude
 
@@ -130,6 +131,29 @@ and Russian – PC, punctuation and Shift included. Mostly Cyrillic goes to ABC 
 everything else to Russian. Return or a click copies the result, Esc clears the
 field, and nothing is kept.
 
+### To-Do
+
+<img src="docs/images/readme/todo.png" alt="The To-Do tab on today: a field with a bell, and four tasks, one struck through as done and one with a reminder at 2:59 PM" width="644">
+
+One list of tasks for each day, work and personal together, for logging what you
+did and planning what you mean to do. It opens on today: type a task into the
+field and press Return, and it lands on top; the box strikes it through (a second
+click undoes that, and nothing is ever moved or removed by it), × deletes it, a
+double click edits it. A day runs from 02:00 to 02:00, so a task written at half
+past midnight belongs to the day before. The arrows step back one day at a time,
+empty days included, no further than the earliest day with a task; forward stops at
+today. Past days can be changed like today, and a task not done stays on its own
+day: nothing is carried forward. The header shows how many of today's tasks are not
+done.
+
+The bell next to the field sets a reminder: **In** a number of minutes, or **At** a
+time of day (the next time the clock shows it). It rings as an ordinary macOS
+notification with the task's text, or only *Reminder* while **Hide Contents**
+covers To-Do (a section that starts uncovered: tick it once). A click on it opens the panel on that task's day. Marking a task done
+or deleting it cancels its reminder; switching the tab off withdraws every
+reminder, and switching it on brings back those still to come. The tasks are in
+`todo.json`, which can be edited by hand.
+
 ## Permissions
 
 Nothing is asked at launch; each request comes with the first press of the
@@ -142,6 +166,8 @@ button that needs it.
   brings the terminal forward, and a hand-off stops with *Automation is not allowed*
   and a **Copy Command** button.
 - **Downloads**: the first **Export** of a meeting.
+- **Notifications**: the first reminder set in To-Do. Refused, the bell says so
+  and sets nothing.
 - **Files in protected folders**: a file put on the shelf from Downloads,
   Documents or the Desktop may make macOS ask when the shelf opens. Refused, the
   card stays without a preview.
@@ -162,7 +188,7 @@ approve a plan into a new session does Cyclop start `claude` itself, which
 spends your Claude tokens like any session.
 
 What Cyclop keeps is in `~/Library/Application Support/Cyclop/` (`config.json`,
-`snippets.json`, `teleprompter.txt`, the `Meetings/` folder, the last five copies
+`snippets.json`, `todo.json`, `teleprompter.txt`, the `Meetings/` folder, the last five copies
 of Claude's settings file in `claude-settings-backups/`), the speech models in
 `~/Library/Application Support/FluidAudio/`, in its
 `com.cyclop.app` preferences (the shelf's list, a few choices) and in

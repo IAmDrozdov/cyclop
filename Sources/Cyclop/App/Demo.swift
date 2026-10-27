@@ -76,6 +76,9 @@ enum Demo {
         )
     }
 
+    /// The demo never asks macOS for anything: reminders are allowed, and none is recorded.
+    @MainActor static let reminderPort = DemoReminderPort()
+
     // MARK: - Before the model
 
     /// Files the stores read at creation, written through the stores' own writers, once per demo folder.
@@ -99,6 +102,8 @@ enum Demo {
         let teleprompter = TeleprompterStore()
         teleprompter.script = teleprompterSeed
         teleprompter.flush()
+
+        writeTodo()
 
         ShelfStore().add(shelfSeed())
         UserDefaults.standard.set("eur", forKey: "currency.target")
@@ -418,6 +423,48 @@ enum Demo {
         ("", "Thanks! I will take a look today and get back to you."),
     ]
 
+    /// Three days of tasks for the To-Do picture, newest first; `reminderIn` is hours from the launch.
+    private static let todoSeed: [(daysAgo: Int, tasks: [(text: String, done: Bool, reminderIn: Double?)])] = [
+        (0, [
+            ("Send the Q4 roadmap to Dana", false, 3),
+            ("Review the checkout PR", false, nil),
+            ("Fix the flaky upload test", true, nil),
+            ("Standup: sync moved to 3 pm", false, nil),
+        ]),
+        (1, [
+            ("Deploy the release notes page", true, nil),
+            ("Reply to the vendor about invoices", true, nil),
+            ("Plan next week with Sam", false, nil),
+        ]),
+        (2, [
+            ("Write the migration plan", true, nil),
+            ("Book the Lisbon flights", true, nil),
+        ]),
+    ]
+
+    /// `todo.json` written by hand, the way the store reads it: days follow the real clock, and the
+    /// day runs from 02:00, as in `TodoStore`.
+    @MainActor private static func writeTodo() {
+        let store = TodoStore(file: Support.file("todo.json"), reminders: reminderPort)
+        let today = store.day(containing: Date())
+        let format = ISO8601DateFormatter()
+        format.timeZone = .current
+        var days: [String: [[String: Any]]] = [:]
+        for (daysAgo, tasks) in todoSeed {
+            days[today.adding(days: -daysAgo, in: .current).key] = tasks.map { task in
+                var object: [String: Any] = ["id": UUID().uuidString, "text": task.text, "done": task.done]
+                if let hours = task.reminderIn {
+                    object["remindAt"] = format.string(from: Date().addingTimeInterval(hours * 3600))
+                }
+                return object
+            }
+        }
+        let options: JSONSerialization.WritingOptions = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        if let data = try? JSONSerialization.data(withJSONObject: ["days": days], options: options) {
+            try? data.write(to: Support.file("todo.json"), options: .atomic)
+        }
+    }
+
     static let clipboardSeed: [String] = [
         "https://github.com/akalikbergenov/cyclop",
         "Can we move the sync to 3 pm?",
@@ -494,4 +541,12 @@ enum Demo {
     }
 }
 
+@MainActor
+final class DemoReminderPort: ReminderPort {
+    func authorization() async -> ReminderAuthorization { .allowed }
+    func requestAuthorization() async -> Bool { true }
+    func schedule(id: String, at: Date, body: String) {}
+    func remove(ids: [String]) {}
+    func removeAll() {}
+}
 #endif

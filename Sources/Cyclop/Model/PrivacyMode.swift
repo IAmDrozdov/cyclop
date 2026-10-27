@@ -20,7 +20,7 @@ import Combine
 @MainActor
 final class PrivacyMode: ObservableObject {
     enum Section: String, CaseIterable, Identifiable {
-        case clipboard, snippets, claude
+        case clipboard, snippets, claude, todo
 
         var id: String { rawValue }
 
@@ -31,6 +31,7 @@ final class PrivacyMode: ObservableObject {
             case .clipboard: return localized("Clipboard")
             case .snippets: return localized("Snippets")
             case .claude: return localized("Claude")
+            case .todo: return localized("To-Do")
             }
         }
     }

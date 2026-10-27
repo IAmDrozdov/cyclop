@@ -138,6 +138,8 @@ struct NotchContentView: View {
             EmptyView()
         case .meetings:
             MeetingsBadge(store: vm.meetings)
+        case .todo:
+            counter(vm.todo.undoneToday())
         case .keyboardLayout, .settings:
             EmptyView()
         }
@@ -210,6 +212,8 @@ struct NotchContentView: View {
             MeetingsPane(store: vm.meetings)
         case .keyboardLayout:
             KeyboardLayoutPane(wantsKeyboard: $panel.wantsKeyboard)
+        case .todo:
+            TodoPane(todo: vm.todo, privacy: vm.privacy, wantsKeyboard: $panel.wantsKeyboard)
         case .settings:
             SettingsPane(vm: vm, shelf: vm.shelf, screenshots: vm.screenshotFolder)
         }

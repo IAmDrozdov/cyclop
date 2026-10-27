@@ -4,7 +4,7 @@ import Combine
 @MainActor
 final class NotchViewModel: ObservableObject {
     enum Tab: String, CaseIterable, Identifiable {
-        case claude, shelf, clipboard, snippets, translate, caffeine, currency, teleprompter, meetings, keyboardLayout, settings
+        case claude, shelf, clipboard, snippets, translate, caffeine, currency, teleprompter, meetings, keyboardLayout, todo, settings
         var id: String { rawValue }
 
         var symbol: String {
@@ -19,6 +19,7 @@ final class NotchViewModel: ObservableObject {
             case .teleprompter: return "text.viewfinder"
             case .meetings: return "waveform"
             case .keyboardLayout: return "keyboard"
+            case .todo: return "checklist"
             case .settings: return "gearshape.fill"
             }
         }
@@ -35,6 +36,7 @@ final class NotchViewModel: ObservableObject {
             case .teleprompter: return localized("Teleprompter")
             case .meetings: return localized("Meetings")
             case .keyboardLayout: return localized("Layout")
+            case .todo: return localized("To-Do")
             case .settings: return localized("Settings")
             }
         }
@@ -42,7 +44,7 @@ final class NotchViewModel: ObservableObject {
         /// Tabs with a field in them. Landing on one hands it the keyboard, so
         /// that arriving and typing is a single move.
         var needsKeyboard: Bool {
-            self == .translate || self == .currency || self == .snippets || self == .keyboardLayout
+            self == .translate || self == .currency || self == .snippets || self == .keyboardLayout || self == .todo
         }
 
         /// Tabs whose content needs more than the standard 208 pt.
@@ -66,7 +68,7 @@ final class NotchViewModel: ObservableObject {
         /// tab people actually rest on. Holding an icon moves it (`rails`).
         static let defaultRails = RailOrder(
             left: [.claude, .shelf, .clipboard, .snippets, .translate, .caffeine],
-            right: [.currency, .teleprompter, .meetings, .keyboardLayout, .settings]
+            right: [.currency, .teleprompter, .meetings, .keyboardLayout, .todo, .settings]
         )
     }
 
@@ -115,6 +117,10 @@ final class NotchViewModel: ObservableObject {
         } else {
             hiddenTabs.insert(target)
             stopBackground(of: target)
+            // A hidden tab must not ring, and a notification must never point at a tab that is not
+            // there. This is the only place reminders are withdrawn: `stop()` also runs
+            // `stopBackground` for every tab, and quitting leaves them in place.
+            if target == .todo { todo.withdrawReminders() }
             // Done before the icon goes, so the pane never shows a tab the rail
             // no longer has — and `tab`'s own didSet handles what leaving it
             // means, the teleprompter's suspend included.
@@ -176,6 +182,10 @@ final class NotchViewModel: ObservableObject {
             meetings.start()
         case .claude:
             claude.beginBackground()
+        case .todo:
+            // Reminders still to come go back to the system, at launch and when the tab comes back.
+            todo.setCoversText(privacy.covers(.todo))
+            todo.resumeReminders()
         case .snippets, .translate, .teleprompter, .keyboardLayout, .settings:
             break
         }
@@ -189,7 +199,8 @@ final class NotchViewModel: ObservableObject {
         case .caffeine: caffeine.endBackground()
         case .meetings: meetings.stop()
         case .claude: claude.endBackground()
-        case .snippets, .translate, .teleprompter, .keyboardLayout, .settings: break
+        // Nothing: this also runs for every tab on quit, and reminders stay in the system then.
+        case .snippets, .translate, .teleprompter, .keyboardLayout, .todo, .settings: break
         }
     }
 
@@ -206,6 +217,8 @@ final class NotchViewModel: ObservableObject {
         }
         // A session may have changed state while nobody looked.
         if active, isVisible(.claude) { claude.reload() }
+        // Opening on the list is arriving at it (D9): the file may have been edited, and the day is today.
+        if active, tab == .todo { arriveAtTodo(panelOpening: true) }
         if active {
             // Opening on Claude is the owner seeing the requests, and the tab is theirs again.
             if tab == .claude { claude.markSeen() }
@@ -214,6 +227,35 @@ final class NotchViewModel: ObservableObject {
             // A request came while the panel was open elsewhere; the next opening lands on Claude.
             showClaudeForRequest()
         }
+    }
+
+    /// Set by a click on a reminder: the arrival at the list that follows keeps the day it was
+    /// opened on, the one exception to showing today (D9).
+    private var keepsTodoDay = false
+
+    /// Every arrival at the list reads the file again and shows today.
+    private func arriveAtTodo(panelOpening: Bool = false) {
+        if keepsTodoDay {
+            if panelOpening || isPanelActive { keepsTodoDay = false }
+            return
+        }
+        todo.reload()
+        todo.showToday()
+    }
+
+    /// Set by the controller: slides a panel out for a reminder, which unlike a request's
+    /// stays when Claude's requests go away.
+    var onOpenForReminder: (() -> Void)?
+
+    /// A click on a reminder's notification: To-Do at the task's day, the task highlighted, and
+    /// a panel brought out when none shows anything, whatever Open Panel for Requests says.
+    func openReminder(_ id: String) {
+        guard isVisible(.todo), !holdsOpen, todo.open(reminderFor: id) else { return }
+        if !(tab == .todo && isPanelActive) {
+            keepsTodoDay = true
+            tab = .todo
+        }
+        if !isPanelActive { onOpenForReminder?() }
     }
 
     /// The tab to bring back if the request that moved the panel to Claude goes away unseen.
@@ -282,6 +324,7 @@ final class NotchViewModel: ObservableObject {
             // The snippets file is edited from outside the app, so it is read
             // on the way in rather than held from launch.
             if tab == .snippets { snippets.reload() }
+            if tab == .todo { arriveAtTodo() } else { keepsTodoDay = false }
             if tab == .claude {
                 claude.reload()
                 // The pane of an open panel shows the requests.
@@ -329,6 +372,7 @@ final class NotchViewModel: ObservableObject {
     let caffeine: CaffeineStore
     let meetings: MeetingStore
     let claude: ClaudeStore
+    let todo: TodoStore
     /// Shared by every pane that shows something worth not showing.
     let privacy = PrivacyMode()
 
@@ -343,10 +387,12 @@ final class NotchViewModel: ObservableObject {
         self.snippets = SnippetStore()
         self.teleprompter = TeleprompterStore()
         #if CYCLOP_DEMO
+        self.todo = TodoStore(reminders: Demo.reminderPort)
         self.meetings = Demo.makeMeetings()
         self.claude = Demo.makeClaude()
         self.caffeine = Demo.makeCaffeine()
         #else
+        self.todo = TodoStore()
         self.meetings = MeetingStore()
         self.claude = ClaudeStore(defaultPlanChoice: { PlanChoice(ConfigStore.shared.planApproval) })
         self.caffeine = CaffeineStore(
@@ -382,6 +428,7 @@ final class NotchViewModel: ObservableObject {
             caffeine.objectWillChange,
             meetings.objectWillChange,
             claude.objectWillChange,
+            todo.objectWillChange,
         ] {
             child
                 .sink { [weak self] _ in
@@ -390,6 +437,13 @@ final class NotchViewModel: ObservableObject {
                 }
                 .store(in: &cancellables)
         }
+        // A notification says only «Напоминание» while the section is covered.
+        privacy.$sections
+            .sink { [weak self] sections in
+                guard let self, self.isVisible(.todo) else { return }
+                self.todo.setCoversText(sections.contains(.todo))
+            }
+            .store(in: &cancellables)
         claude.onUnseenChange = { [weak self] in self?.unseenRequestChanged() }
         claude.onArrival = { [weak self] in self?.requestArrived() }
     }
@@ -405,6 +459,7 @@ final class NotchViewModel: ObservableObject {
     func start() {
         shelf.load()
         snippets.reload()
+        todo.reload()
 
         // Screenshots reach the shelf through here whether they were taken on
         // this Mac or on a phone: a copy made on the phone arrives in the same
