@@ -114,6 +114,7 @@ struct TodoPane: View {
                 .onChange(of: draft) { _, text in
                     if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { todo.dropDraftReminder() }
                 }
+            if !draftIsBlank { returnHint }
             fieldBell
         }
         .padding(.horizontal, 9)
@@ -126,21 +127,37 @@ struct TodoPane: View {
         .onTapGesture { fieldFocused = true }
     }
 
-    private var fieldBell: some View {
-        Button { chooser = chooser == .field ? nil : .field } label: {
+    private var draftIsBlank: Bool { draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    /// Says that Return is what adds the task, and adds it on a click too.
+    private var returnHint: some View {
+        Button { commit() } label: {
             HStack(spacing: 3) {
-                Image(systemName: todo.draftRemindAt == nil ? "bell" : "bell.fill")
-                    .font(.system(size: 10, weight: .medium))
-                if let at = todo.draftRemindAt {
-                    Text(at, format: .dateTime.hour().minute())
-                        .font(.system(size: 9, weight: .medium).monospacedDigit())
-                }
+                Text("Add")
+                    .font(.system(size: 9, weight: .medium))
+                Image(systemName: "return")
+                    .font(.system(size: 8, weight: .semibold))
             }
-            .foregroundStyle(todo.draftRemindAt == nil ? Theme.secondary : Color.white.opacity(0.85))
+            .foregroundStyle(Theme.secondary)
         }
         .buttonStyle(.plain)
         .pointerStyle(.default)
-        .help(localized("Remind me"))
+    }
+
+    /// Lit with its time while a reminder waits for the task the field will add.
+    private var fieldBell: some View {
+        Button { chooser = chooser == .field ? nil : .field } label: {
+            if let at = todo.draftRemindAt {
+                ReminderBadge(at: at)
+            } else {
+                Image(systemName: "bell")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(Theme.secondary)
+            }
+        }
+        .buttonStyle(.plain)
+        .pointerStyle(.default)
+        .help(localized(todo.draftRemindAt == nil ? "Remind me" : "Change the reminder"))
     }
 
     /// The text stays in the field when the file is broken and nothing was written.
@@ -202,7 +219,7 @@ private struct TodoRow: View {
     @ObservedObject var privacy: PrivacyMode
     /// Editing needs the keyboard, and the panel only takes it when asked.
     @Binding var wantsKeyboard: Bool
-    /// Opens the pane's reminder card for this task, from the bell beside the edited text.
+    /// Opens the pane's reminder card for this task.
     let onBell: (TodoTask) -> Void
 
     @State private var hovering = false
@@ -259,18 +276,25 @@ private struct TodoRow: View {
             }
 
             if pending, !editing, let at = task.remindAt {
-                HStack(spacing: 3) {
-                    Image(systemName: "bell.fill")
-                        .font(.system(size: 8, weight: .medium))
-                    Text(at, format: .dateTime.hour().minute())
-                        .font(.system(size: 9, weight: .medium).monospacedDigit())
-                }
-                .foregroundStyle(Theme.secondary)
-                .frame(height: 14)
+                Button { onBell(task) } label: { ReminderBadge(at: at) }
+                    .buttonStyle(.plain)
+                    .pointerStyle(.default)
+                    .help(localized("Change the reminder"))
             }
 
             // Only under the pointer: a column of crosses would compete with the tasks for a glance.
             if hovering, !editing {
+                if !pending, !task.done {
+                    Button { onBell(task) } label: {
+                        Image(systemName: "bell")
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundStyle(Theme.secondary)
+                            .frame(height: 14)
+                    }
+                    .buttonStyle(.plain)
+                    .pointerStyle(.default)
+                    .help(localized("Remind me"))
+                }
                 if privacy.covers(.todo) {
                     RevealEye(hidden: hidden) { privacy.toggle(rowID) }
                 }
@@ -337,6 +361,26 @@ private struct TodoRow: View {
         if todo.fileBroken { return }
         editing = false
         focused = false
+    }
+}
+
+/// A reminder still to come: the bell and its time, with the weekday when it is not today.
+private struct ReminderBadge: View {
+    let at: Date
+
+    var body: some View {
+        HStack(spacing: 3) {
+            Image(systemName: "bell.fill")
+                .font(.system(size: 8, weight: .semibold))
+            Text(at, format: Calendar.current.isDateInToday(at)
+                ? .dateTime.hour().minute()
+                : .dateTime.weekday(.abbreviated).hour().minute())
+                .font(.system(size: 9, weight: .semibold).monospacedDigit())
+        }
+        .foregroundStyle(Color.accentColor)
+        .padding(.horizontal, 6)
+        .frame(height: 15)
+        .background(Capsule().fill(Color.accentColor.opacity(0.18)))
     }
 }
 
@@ -412,7 +456,13 @@ private struct ReminderChooser: View {
         // The panel types through its own keyboard: the minutes field takes the caret at once.
         .onAppear {
             wantsKeyboard = true
-            minutesFocused = true
+            // An existing reminder is shown as its time of day, ready to be moved.
+            if let current {
+                mode = .at
+                time = current
+            } else {
+                minutesFocused = true
+            }
         }
     }
 

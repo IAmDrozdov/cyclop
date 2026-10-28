@@ -75,6 +75,8 @@
 "Add a task" = "Добавить дело";
 "todo.json is broken — click to open; nothing is overwritten" = "todo.json не читается — нажми, чтобы открыть; поверх ничего не пишется";
 "Remind me" = "Напомнить";
+"Change the reminder" = "Изменить напоминание";
+"Add" = "Добавить";
 "In" = "Через";
 "At" = "В";
 "%d min" = "%d мин";

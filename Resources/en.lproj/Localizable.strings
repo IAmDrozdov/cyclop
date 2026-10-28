@@ -76,6 +76,8 @@
 "Add a task" = "Add a task";
 "todo.json is broken — click to open; nothing is overwritten" = "todo.json is broken — click to open; nothing is overwritten";
 "Remind me" = "Remind me";
+"Change the reminder" = "Change the reminder";
+"Add" = "Add";
 "In" = "In";
 "At" = "At";
 "%d min" = "%d min";

@@ -150,7 +150,10 @@ day: nothing is carried forward. The header shows how many of today's tasks are 
 done.
 
 The bell next to the field sets a reminder: **In** a number of minutes, or **At** a
-time of day (the next time the clock shows it). It rings as an ordinary macOS
+time of day (the next time the clock shows it). The bell then lights up with that
+time, and Return adds the task with it (**Add ⏎** in the field says so). A task's
+reminder shows on its row as a blue bell and time: a click moves or removes it, and
+a task without one gets a bell under the pointer. It rings as an ordinary macOS
 notification with the task's text, or only *Reminder* while **Hide Contents**
 covers To-Do (a section that starts uncovered: tick it once). A click on it opens
 the panel on that task's day. Marking a task done or deleting it cancels its reminder; switching the tab off withdraws every
