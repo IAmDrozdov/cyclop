@@ -118,7 +118,7 @@ The tab that records a call and keeps a journal of it. Everything stays on the M
 _Avoid_: recorder, dictaphone
 
 **Meeting** «встреча»:
-One row of the journal: a folder holding the audio of a call and its transcript.
+One row of the journal: a folder holding the audio of a call, its transcript and, once written, its summary.
 _Avoid_: recording, session
 
 **Recording** «запись»:
@@ -136,8 +136,31 @@ The text of a meeting, in lines with a speaker and a time.
 **Export** «Выгрузить»:
 A copy of a meeting in Downloads; the meeting stays in the journal.
 
+**Label** «метка»:
+A word the owner puts on a meeting to group it with others. A meeting can carry several, and the journal can be narrowed to one. A label has a name and a colour and exists with no meetings on it.
+_Avoid_: folder (a meeting is stored as one, and Export makes one), tag, group
+
+**Label suggestion** «подсказка метки»:
+An existing label proposed for a meeting once its summary is written. It counts only after the owner accepts it.
+
+**Summary** «саммари»:
+What a meeting was about, written on this Mac from its transcript, in Russian whatever languages were spoken: topics with their points and decisions, then What's Next «Что дальше» with who will do what. It is written again on request, never edited by hand.
+_Avoid_: notes, recap, minutes, конспект, итоги
+
+**Title** «заголовок»:
+The name of a meeting, written with its summary; until then a meeting goes by its date and time. A title the owner typed is never rewritten.
+_Avoid_: name, subject
+
+**Meetings window** «окно встреч»:
+The ordinary window opened from the Meetings pane by All Meetings «Все встречи» or by a row: the whole journal with search and labels, and the summary and transcript of one meeting. The pane shows only the latest meetings.
+_Avoid_: popup, floating window, journal window, library
+
 **Models** «модели»:
 The files that recognise speech and tell voices apart, downloaded once by a button in the tab.
+
+**Summary model** «модель саммари»:
+The file that writes summaries and titles and suggests labels, downloaded by its own button in the tab. Without it a meeting still gets its transcript.
+_Avoid_: models (those recognise speech), LLM, AI
 
 **Caffeine session** «сессия»:
 A stretch during which the Mac does not fall asleep from idleness: indefinite, or for a chosen time. Only the system is kept awake; the screen still turns off and locks on its own schedule.
