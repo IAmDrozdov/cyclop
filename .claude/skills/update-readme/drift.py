@@ -1,4 +1,4 @@
-"""README drift: `drift.py [report]` lists what went stale, `check` validates, `stamp [--pending FILE ...]` records (SKILL.md)."""
+"""README drift: `drift.py [report]` lists what went stale, `check` validates, `stamp [--pending FILE ...]` records, `gate` fails while anything is stale (SKILL.md)."""
 
 from __future__ import annotations
 
@@ -238,6 +238,13 @@ def stamp(raw: dict[str, Any], pending: list[str]) -> None:
     print(f"stamped {raw['synced']}; pending: {pending or 'none'}; {len(raw['seen'])} uncommitted files seen")
 
 
+def gate(raw: dict[str, Any]) -> list[str]:
+    """What keeps a push back, read-only: watched paths changed since the stamp, or no known stamp."""
+    if not known(raw["synced"]):
+        return [f"stamp {raw['synced']!r} is not a known commit"]
+    return changed(raw, True)
+
+
 def main() -> int:
     raw = json.loads(MAP.read_text())
     cmd = sys.argv[1] if len(sys.argv) > 1 else "report"
@@ -248,6 +255,10 @@ def main() -> int:
         problems = check(raw)
         print("\n".join(problems) if problems else "OK")
         return 1 if problems else 0
+    elif cmd == "gate":
+        stale = gate(raw)
+        print("\n".join(stale) if stale else "OK")
+        return 1 if stale else 0
     elif cmd == "stamp":
         rest = sys.argv[2:]
         if rest and rest[0] != "--pending":

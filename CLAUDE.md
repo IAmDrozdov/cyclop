@@ -26,6 +26,7 @@ A change is done when `bundle.sh`, `test.sh` and `check-strings.py` pass. Unit t
 - A comment is written in the language of the comments around it: English in most Swift files, Russian in `Scripts/`, `.github/`, `Package.swift` and the tests.
 - Commit subjects are Russian and state the result: «Нарисованная чёлка открывается через 200 мс, а не через 300».
 - The fork no longer merges upstream: a wanted upstream fix is cherry-picked by hand (`docs/adr/0001-fork-diverges-from-upstream.md`).
+- A new or changed feature reaches GitHub with the README that describes it: before pushing, run `/update-readme` (the `update-readme` skill). The push gate `.claude/hooks/readme_gate.py` blocks `git push` while `drift.py gate` finds watched paths changed since the stamp.
 - Bilingual docs change together: `README.md` with `README.ru.md`, `docs/architecture.md` with `docs/architecture.ru.md`. `docs/releases/*.md` are history and stay as they are.
 
 ## Where to look

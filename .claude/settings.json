@@ -13,5 +13,18 @@
       "Bash(./Scripts/notarize.sh *)",
       "Bash(./Scripts/dmg.sh *)"
     ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/readme_gate.py\""
+          }
+        ]
+      }
+    ]
   }
 }

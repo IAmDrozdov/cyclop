@@ -1,14 +1,14 @@
 ---
 name: update-readme
-description: Manual only, runs when the owner types /update-readme. Refreshes README.md, README.ru.md and the pictures under docs/images/readme/ from the code drift since the last stamp, re-shooting pictures from the demo build. Never invoke on your own.
-disable-model-invocation: true
+description: Refreshes README.md, README.ru.md and the pictures under docs/images/readme/ from the code drift since the last stamp, re-shooting pictures from the demo build. Runs when the owner types /update-readme, and before a push of a new or changed feature, which the push gate (.claude/hooks/readme_gate.py) blocks until the README is stamped.
 ---
 
 # Refresh the README and its pictures
 
 `README.md` and `README.ru.md` are the public face of a public repo, and their pictures come from
-the demo build's invented data, never from the owner's. Work only on what `drift.py` names. Manual
-only: the owner calls this skill, nothing triggers it.
+the demo build's invented data, never from the owner's. Work only on what `drift.py` names. It runs
+when the owner calls it, and when the push gate blocks a `git push` the owner asked for: a new or
+changed feature reaches GitHub only with the README that describes it.
 
 Files beside this one: `map.json` (the stamp and the path map), `drift.py`, `shoot.sh` (the
 pictures). The demo build is `./Scripts/bundle.sh demo`; its data is seeded by
@@ -65,14 +65,14 @@ path too (the site's `docs/panel.png` is `shelf.png`; a new size goes into its `
 
 Run `drift.py` once more, then `drift.py stamp [--pending FILE ...]` with the pictures still stale.
 `stamp` refuses without a report made against the current stamp or with UNMAPPED paths in it, records the HEAD that report saw
-and absorbs only the uncommitted files it listed, unchanged since; each report allows one stamp. No
-`git add`, commit or push. Report: commits covered, sections changed or left, pictures re-shot,
+and absorbs only the uncommitted files it listed, unchanged since; each report allows one stamp. Commit or
+push only when the owner asked for it, which a push the gate blocked counts as. Report: commits covered, sections changed or left, pictures re-shot,
 kept or pending, and the files for the owner to commit. When the owner asks to commit: the work
 first, then `map.json` alone, since the stamp cannot name a commit made after it.
 
 **Done when:** the report is delivered.
 
 ## Never
-- Run without the owner's call, or commit or push.
+- Commit or push when the owner did not ask for it.
 - Shoot the owner's running Cyclop, real state or real `~/.claude`: only the demo build.
 - Keep a picture that has not been read against the checklist.
