@@ -65,6 +65,8 @@ enum HandoffUnavailable: Equatable, Sendable {
     case noExecutable
     /// A value that reaches the terminal command holds a control character, which the line editor would act on.
     case controlCharacters
+    /// The session runs in bb, where Cyclop cannot start a session.
+    case inBB
 }
 
 /// A hand-off made of the plan's facts and the choice: the texts and commands, all pure.
@@ -104,6 +106,8 @@ struct ClaudeHandoff: Equatable {
             return hasExecutable ? nil : .noExecutable
         case .app:
             return hasExecutable ? nil : .noExecutable
+        case .bb:
+            return .inBB
         }
     }
 

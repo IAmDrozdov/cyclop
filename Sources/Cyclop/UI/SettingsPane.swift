@@ -174,7 +174,7 @@ struct SettingsPane: View {
                     }
 
                     // Shown with the tab hidden too: the entry in Claude's settings is removed from here.
-                    section(localized("Claude")) { claudeRows }
+                    section(localized("Agents")) { claudeRows }
                 }
             }
             .padding(.top, 2)

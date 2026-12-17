@@ -2,7 +2,7 @@
    просто останется английской, а не превратится в идентификатор. */
 
 /* Вкладки */
-"Claude" = "Claude";
+"Agents" = "Агенты";
 "Shelf" = "Полка";
 "Clipboard" = "Буфер";
 "Snippets" = "Заготовки";
@@ -148,7 +148,7 @@
 "System sound was not recorded" = "Звук системы не записан";
 
 /* Claude */
-"No Claude sessions" = "Сессий Claude нет";
+"No agent sessions" = "Сессий агентов нет";
 "working" = "работает";
 "waiting" = "ждёт";
 "idle" = "свободна";
@@ -156,6 +156,7 @@
 "Editor" = "Редактор";
 "Terminal" = "Терминал";
 "Open in Claude" = "Открыть в Claude";
+"Open in bb" = "Открыть в bb";
 "Answer" = "Ответить";
 "1 more request · list" = "Ещё один запрос · список";
 "%d more requests · list" = "Ещё запросов: %d · список";

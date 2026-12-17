@@ -23,7 +23,7 @@ downwards; moving it away folds the panel back.
 - Network: no telemetry and no analytics. The only outgoing requests are
   Currency's exchange rates, refreshed every hour while the tab is on, and the speech models of
   Meetings, downloaded once by a button.
-  The Claude tab listens on a local socket reachable only by the owner (not a network
+  The Agents tab listens on a local socket reachable only by the owner (not a network
   port) and writes one entry into Claude Code's settings file, only when the button
   Connect to Claude is pressed; nothing about a request is written to disk. Cyclop starts claude
   itself only when a plan is approved into a new session

@@ -3,8 +3,8 @@
 *English · [Русский](README.ru.md)*
 
 The MacBook notch as a working tool. Cyclop is invisible at rest; bring the
-pointer to the notch and it unfolds into a panel of tabs: your Claude Code
-sessions and their requests, a shelf for files, clipboard history, snippets,
+pointer to the notch and it unfolds into a panel of tabs: your agent sessions
+(Claude Code, and Codex in bb) and Claude's requests, a shelf for files, clipboard history, snippets,
 offline translation, a keep-awake timer, currency, a teleprompter, meeting
 transcripts, a fix for text typed in the wrong keyboard layout and a to-do list
 for each day with reminders. A native
@@ -13,7 +13,7 @@ SwiftUI/AppKit app for macOS 15 and newer.
 [![build](https://github.com/akalikbergenov/cyclop/actions/workflows/build.yml/badge.svg)](https://github.com/akalikbergenov/cyclop/actions/workflows/build.yml)
 [![Buy Me a Coffee](https://img.shields.io/badge/buy%20me%20a%20coffee-%E2%98%95-FFDD00?style=flat-square&labelColor=000000)](https://buymeacoffee.com/akalikbergenov)
 
-<img src="docs/images/readme/claude-request.png" alt="The Cyclop panel open from the notch on the Claude tab: a Claude Code session asks to run npm test, with Allow, Always Allow and Deny buttons" width="644">
+<img src="docs/images/readme/claude-request.png" alt="The Cyclop panel open from the notch on the Agents tab: a Claude Code session asks to run npm test, with Allow, Always Allow and Deny buttons" width="644">
 
 This is a personal fork of [akalikbergenov/cyclop](https://github.com/akalikbergenov/cyclop),
 which no longer merges upstream ([ADR 0001](docs/adr/0001-fork-diverges-from-upstream.md)).
@@ -31,16 +31,19 @@ Hold an icon (or press it hard on a Force Touch trackpad) to lift it, then drag
 it along its rail or onto the other one. **Settings → Cyclop → Show in Panel**
 switches any tab off: its icon leaves the rail and its background work stops. The
 menu bar icon opens the panel, covers the contents of Clipboard, Snippets,
-Claude and To-Do (**Hide Contents**) and quits.
+Agents and To-Do (**Hide Contents**) and quits.
 
-### Claude
+### Agents
 
-<img src="docs/images/readme/claude.png" alt="The Claude tab listing four Claude Code sessions: one waiting in a terminal, two working in the Claude app and an editor, one idle, each with its folder and how long it has been in that state" width="644">
+<img src="docs/images/readme/claude.png" alt="The Agents tab listing five sessions: a Claude Code session waiting in a terminal, two working in the Claude app and an editor, a Codex thread working in bb and an idle Claude Code session in bb, each with its folder and how long it has been in that state" width="644">
 
-The Claude Code sessions running on this Mac, waiting ones first: working,
-waiting or idle, where each runs (the Claude app, an editor, a terminal) and for
-how long. A click opens the session where it runs. After **Connect to Claude** in
-Settings, a request (a permission, a question, a plan) slides the panel out (unless
+The agent sessions on this Mac, waiting ones first: working, waiting or idle,
+where each runs (the Claude app, an editor, a terminal, bb) and for how long. A
+Claude Code session started by bb, the agent app, goes by its thread's name there,
+and bb's other agents are listed too (**Codex · bb**): while the panel is open,
+Cyclop asks bb for its threads through bb's own command line. A click opens the
+session where it runs, a bb one in its thread (**Open in bb**); Codex's
+questions are answered in bb. After **Connect to Claude** in Settings, a Claude request (a permission, a question, a plan) slides the panel out (unless
 **Open Panel for Requests** is off) and is answered right there, as in the picture at the top; Claude keeps asking in its
 own window too, and the first answer counts. An approved plan can go on in a new
 session with a cleared or compacted context ([ADR 0005](docs/adr/0005-an-approved-plan-can-go-on-in-a-new-session.md)).
@@ -188,8 +191,10 @@ entry to Claude Code's settings file and keeps a copy of the file first;
 Cyclop opens two kinds of outgoing connection, both described in
 [SECURITY.md](SECURITY.md): the currency rates, and the speech models of
 Meetings, downloaded from Hugging Face when you press the button. Translation,
-transcription and the layout fix run on the Mac. The Claude tab reads Claude
-Code's session files and answers requests through a local socket; only when you
+transcription and the layout fix run on the Mac. The Agents tab reads Claude
+Code's session files, asks a running bb for its threads through bb's command
+line, which talks only to bb on this Mac, and answers requests through a local
+socket; only when you
 approve a plan into a new session does Cyclop start `claude` itself, which
 spends your Claude tokens like any session.
 

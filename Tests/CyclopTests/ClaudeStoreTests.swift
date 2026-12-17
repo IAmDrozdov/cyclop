@@ -39,6 +39,21 @@ struct ClaudeStoreTests {
         func copyToPasteboard(_ text: String) { copied.append(text) }
     }
 
+    /// Подделка bb: отдаёт заданные треды ([] — bb не запущен, nil — не ответил), считает вопросы
+    /// и запоминает, какие треды просили открыть.
+    @MainActor
+    final class FakeBB: BBConnecting {
+        var list: [BBThread]? = []
+        private(set) var asked = 0
+        private(set) var opened: [String] = []
+
+        func threads() async -> [BBThread]? {
+            asked += 1
+            return list
+        }
+        func open(thread id: String) { opened.append(id) }
+    }
+
     /// Подделка `claude -p`: запоминает запуски и отвечает по очереди; без очереди — успехом.
     final class FakeRunner: ClaudeRunning, @unchecked Sendable {
         struct Call: Equatable {
@@ -123,6 +138,11 @@ struct ClaudeStoreTests {
         let opener = FakeOpener()
         let listener = FakeListener()
         let runner = FakeRunner()
+        let bb = FakeBB()
+        /// Тред bb каждого процесса, как его окружение назвало бы `BB_THREAD_ID`.
+        var bbThreadOfProcess: [Int: String] = [:]
+        /// Процессы, окружение которых не прочиталось.
+        var unreadableEnvironment: Set<Int> = []
         /// Что «знает» стор о планах: настройки по умолчанию, модель из хвоста расшифровки, командная строка
         /// процесса сессии (по умолчанию с флагом bypass), `claude` для запуска и id новой сессии.
         var planDefaults = PlanChoice()
@@ -151,7 +171,9 @@ struct ClaudeStoreTests {
                 return transcriptModel
             },
             processArguments: { [unowned self] _ in processArguments }, executable: { [unowned self] _ in claude },
-            newSessionID: { [unowned self] in newSessionID }, waitForIdle: idleWait, handoffLinger: linger
+            newSessionID: { [unowned self] in newSessionID }, waitForIdle: idleWait, handoffLinger: linger,
+            bb: bb,
+            bbThreadOf: { [unowned self] pid in unreadableEnvironment.contains(pid) ? nil : bbThreadOfProcess[pid] ?? "" }
         )
 
         init() throws {
@@ -385,7 +407,7 @@ struct ClaudeStoreTests {
         let rig = try Rig()
         try rig.write(1, entrypoint: "claude-desktop", extra: ["hostSessionId": "local_1f2e"])
         rig.store.reload()
-        rig.store.openInClaude(try #require(rig.store.sessions.first))
+        rig.store.openSession(try #require(rig.store.sessions.first))
         #expect(rig.opener.opened.map(\.absoluteString) == ["claude://code/continue?session=local_1f2e"])
         #expect(rig.opener.broughtForward.isEmpty)
     }
@@ -395,7 +417,7 @@ struct ClaudeStoreTests {
         try rig.write(2, entrypoint: "claude-vscode")
         rig.opener.hosts[2] = Self.cursor
         rig.store.reload()
-        rig.store.openInClaude(try #require(rig.store.sessions.first))
+        rig.store.openSession(try #require(rig.store.sessions.first))
         #expect(rig.opener.opened.map(\.absoluteString) == ["cursor://anthropic.claude-code/open?session=session-2"])
     }
 
@@ -405,7 +427,7 @@ struct ClaudeStoreTests {
         let unknown = ClaudeHostApp(url: URL(fileURLWithPath: "/Applications/Zed.app"), urlScheme: nil)
         rig.opener.hosts[2] = unknown
         rig.store.reload()
-        rig.store.openInClaude(try #require(rig.store.sessions.first))
+        rig.store.openSession(try #require(rig.store.sessions.first))
         #expect(rig.opener.opened.isEmpty)
         #expect(rig.opener.broughtForward == [unknown])
     }
@@ -416,7 +438,7 @@ struct ClaudeStoreTests {
         rig.opener.hosts[3] = Self.terminal
         rig.opener.tabFound = true
         rig.store.reload()
-        rig.store.openInClaude(try #require(rig.store.sessions.first))
+        rig.store.openSession(try #require(rig.store.sessions.first))
         #expect(rig.opener.opened.isEmpty)
         #expect(rig.opener.focused == [3])
         #expect(rig.opener.broughtForward.isEmpty)
@@ -428,7 +450,7 @@ struct ClaudeStoreTests {
         rig.opener.hosts[3] = Self.terminal
         rig.opener.tabFound = false
         rig.store.reload()
-        rig.store.openInClaude(try #require(rig.store.sessions.first))
+        rig.store.openSession(try #require(rig.store.sessions.first))
         #expect(rig.opener.opened.isEmpty)
         #expect(rig.opener.focused == [3])
         #expect(rig.opener.broughtForward == [Self.terminal])
@@ -440,7 +462,7 @@ struct ClaudeStoreTests {
         try rig.write(3, entrypoint: "cli")
         try rig.write(4, entrypoint: "claude-desktop")
         rig.store.reload()
-        for session in rig.store.sessions { rig.store.openInClaude(session) }
+        for session in rig.store.sessions { rig.store.openSession(session) }
         #expect(rig.opener.opened.isEmpty)
         #expect(rig.opener.broughtForward.isEmpty)
         #expect(rig.opener.focused.isEmpty)
@@ -452,8 +474,154 @@ struct ClaudeStoreTests {
         let app = ClaudeHostApp(url: URL(fileURLWithPath: "/Applications/Claude.app"), urlScheme: "claude")
         rig.opener.hosts[4] = app
         rig.store.reload()
-        rig.store.openInClaude(try #require(rig.store.sessions.first))
+        rig.store.openSession(try #require(rig.store.sessions.first))
         #expect(rig.opener.opened.isEmpty)
         #expect(rig.opener.broughtForward == [app])
+    }
+
+    // MARK: - bb и другие агенты
+
+    private static func thread(
+        _ id: String, provider: String = "codex", title: String? = nil, status: String = "idle", waiting: Bool = false,
+        ago: TimeInterval = 0, folder: String? = "/Users/sato/pets/career"
+    ) -> BBThread {
+        BBThread(
+            id: id, provider: provider, title: title, status: status, waiting: waiting,
+            statusChanged: ClaudeStoreTests.t0.addingTimeInterval(-ago), folder: folder)
+    }
+
+    @Test func bbsListGivesTheSidebarNameAndLeavesOutWhatCannotBeRead() throws {
+        let json = """
+            [
+              {"id": "thr_a", "providerId": "codex", "title": "Искры", "titleFallback": "# Task", "status": "active",
+               "hasPendingInteraction": true, "statusChangedAt": 1791900000000, "environmentPath": "/Users/sato/pets/career"},
+              {"id": "thr_b", "providerId": "claude-code", "title": null, "titleFallback": "  Первый промпт ", "status": "idle"},
+              {"id": "thr_c", "providerId": "codex", "title": "  ", "status": "idle"},
+              {"providerId": "codex", "status": "idle"},
+              {"id": "thr_d", "status": "idle"},
+              "not a thread"
+            ]
+            """
+        let threads = try #require(BBThreads.parse(Data(json.utf8)))
+        #expect(threads.map(\.id) == ["thr_a", "thr_b", "thr_c"])
+        #expect(threads.map(\.title) == ["Искры", "Первый промпт", nil])
+        #expect(threads[0].waiting && !threads[1].waiting)
+        #expect(threads[0].statusChanged == ClaudeStoreTests.t0)
+        #expect(threads[0].folder == "/Users/sato/pets/career" && threads[1].folder == nil)
+        #expect(BBThreads.parse(Data(#"{"threads": []}"#.utf8)) == nil)
+        #expect(BBThreads.parse(Data("not json".utf8)) == nil)
+    }
+
+    @Test func anotherAgentsThreadsAreRowsInBBAndClaudesThreadsAreNot() async throws {
+        let rig = try Rig()
+        rig.bb.list = [
+            Self.thread("thr_busy", title: "Работает", status: "active", ago: 30),
+            Self.thread("thr_ask", title: "Спрашивает", status: "active", waiting: true, ago: 60),
+            Self.thread("thr_done", status: "idle", ago: 90, folder: "/Users/sato/pets/cyclop"),
+            Self.thread("thr_old", title: "Позавчера", status: "idle", ago: 2 * 24 * 3600),
+            Self.thread("thr_claude", provider: "claude-code", title: "Claude в bb", status: "active"),
+        ]
+        rig.store.beginBackground()
+        await rig.store.refreshBB()
+
+        let rows = rig.store.sessions
+        #expect(rows.map(\.name) == ["Спрашивает", "Работает", "cyclop"])
+        #expect(rows.map(\.state) == [.waiting, .working, .idle])
+        #expect(rows.allSatisfy { $0.place == .bb && $0.agent == "Codex" && $0.pid == nil })
+        #expect(rows.map(\.bbThreadID) == ["thr_ask", "thr_busy", "thr_done"])
+        #expect(rows.first?.since == ClaudeStoreTests.t0.addingTimeInterval(-60))
+        #expect(rig.store.waitingCount == 1)
+        rig.store.endBackground()
+    }
+
+    @Test func aBBThatQuitTakesItsThreadsOffAtOnce() async throws {
+        let rig = try Rig()
+        rig.bb.list = [Self.thread("thr_a", status: "active")]
+        rig.store.beginBackground()
+        await rig.store.refreshBB()
+        #expect(rig.store.sessions.count == 1)
+        rig.bb.list = []
+        await rig.store.refreshBB()
+        #expect(rig.store.sessions.isEmpty)
+        rig.store.endBackground()
+    }
+
+    @Test func aBBThatDoesNotAnswerKeepsItsRowsUntilTheThirdMissInARow() async throws {
+        let rig = try Rig()
+        rig.bb.list = [Self.thread("thr_a", status: "active")]
+        rig.store.beginBackground()
+        await rig.store.refreshBB()
+        rig.bb.list = nil
+        await rig.store.refreshBB()
+        await rig.store.refreshBB()
+        #expect(rig.store.sessions.map(\.bbThreadID) == ["thr_a"])
+        await rig.store.refreshBB()
+        #expect(rig.store.sessions.isEmpty)
+        rig.store.endBackground()
+    }
+
+    @Test func bbIsAskedOnlyWhileAPanelIsOpen() async throws {
+        let rig = try Rig()
+        rig.store.beginBackground()
+        for _ in 0..<20 { await Task.yield() }
+        #expect(rig.bb.asked == 0)
+        rig.store.setPanelOpen(true)
+        for _ in 0..<200 where rig.bb.asked == 0 { await Task.yield() }
+        #expect(rig.bb.asked == 1)
+        rig.store.endBackground()
+    }
+
+    @Test func anEnvironmentThatDidNotReadIsReadAgain() throws {
+        let rig = try Rig()
+        try rig.write(7, status: "busy", entrypoint: "sdk-cli")
+        rig.bbThreadOfProcess[7] = "thr_a"
+        rig.unreadableEnvironment = [7]
+        rig.store.reload()
+        #expect(rig.store.sessions.first?.place == .terminal)
+        rig.unreadableEnvironment = []
+        rig.store.reload()
+        #expect(rig.store.sessions.first?.place == .bb)
+    }
+
+    @Test func aClaudeSessionInBBGoesByItsThreadsNameThereAndOpensItsThread() async throws {
+        let rig = try Rig()
+        try rig.write(7, status: "busy", name: "Автоназвание Claude", entrypoint: "sdk-cli")
+        try rig.write(8, status: "idle", name: "В терминале", entrypoint: "cli")
+        rig.bbThreadOfProcess[7] = "thr_a"
+        rig.opener.hosts[8] = Self.terminal
+        rig.bb.list = [Self.thread("thr_a", provider: "claude-code", title: "Название в сайдбаре", status: "active")]
+        rig.store.beginBackground()
+        await rig.store.refreshBB()
+
+        let inBB = try #require(rig.store.sessions.first { $0.pid == 7 })
+        #expect(rig.store.sessions.count == 2)
+        #expect(inBB.place == .bb && inBB.bbThreadID == "thr_a" && inBB.agent == nil)
+        #expect(inBB.name == "Название в сайдбаре")
+        #expect(rig.store.sessions.first { $0.pid == 8 }?.place == .terminal)
+
+        rig.store.openSession(inBB)
+        #expect(rig.bb.opened == ["thr_a"])
+        #expect(rig.opener.focused.isEmpty && rig.opener.broughtForward.isEmpty && rig.opener.opened.isEmpty)
+        rig.store.endBackground()
+    }
+
+    @Test func aClaudeSessionInBBKeepsItsOwnNameWhileBBDoesNotAnswer() throws {
+        let rig = try Rig()
+        try rig.write(7, status: "busy", name: "Автоназвание Claude", entrypoint: "sdk-cli")
+        rig.bbThreadOfProcess[7] = "thr_a"
+        rig.store.reload()
+        let session = try #require(rig.store.sessions.first)
+        #expect(session.place == .bb && session.name == "Автоназвание Claude")
+    }
+
+    @Test func anotherAgentsRowOpensItsThreadInBB() async throws {
+        let rig = try Rig()
+        rig.bb.list = [Self.thread("thr_x", status: "active")]
+        rig.store.beginBackground()
+        await rig.store.refreshBB()
+        rig.store.openSession(try #require(rig.store.sessions.first))
+        #expect(rig.bb.opened == ["thr_x"])
+        #expect(rig.opener.opened.isEmpty && rig.opener.broughtForward.isEmpty)
+        rig.store.endBackground()
     }
 }

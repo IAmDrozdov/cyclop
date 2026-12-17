@@ -3,7 +3,7 @@
    a phrase can be reworded here without touching the code. */
 
 /* Tabs */
-"Claude" = "Claude";
+"Agents" = "Agents";
 "Shelf" = "Shelf";
 "Clipboard" = "Clipboard";
 "Snippets" = "Snippets";
@@ -149,7 +149,7 @@
 "System sound was not recorded" = "System sound was not recorded";
 
 /* Claude */
-"No Claude sessions" = "No Claude sessions";
+"No agent sessions" = "No agent sessions";
 "working" = "working";
 "waiting" = "waiting";
 "idle" = "idle";
@@ -157,6 +157,7 @@
 "Editor" = "Editor";
 "Terminal" = "Terminal";
 "Open in Claude" = "Open in Claude";
+"Open in bb" = "Open in bb";
 "Answer" = "Answer";
 "1 more request · list" = "1 more request · list";
 "%d more requests · list" = "%d more requests · list";

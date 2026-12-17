@@ -43,7 +43,7 @@ One of the things the panel does, chosen from a rail. All displays share the cur
 _Avoid_: section (that belongs to Hide Contents), page, mode
 
 **Default tab**:
-The tab the panel shows after launch: the first tab that is not a hidden tab, reading the left rail before the right. From then on the panel stays on whichever tab was chosen last, with one exception: a request that has arrived and is still waiting when the panel opens counts as choosing Claude. One answered in Claude before the opening moves nothing. With the switch Open Panel for Requests «Выезжать при запросе» on (the default), such a request opens the panel by itself, on Claude, when nothing is showing.
+The tab the panel shows after launch: the first tab that is not a hidden tab, reading the left rail before the right. From then on the panel stays on whichever tab was chosen last, with one exception: a request that has arrived and is still waiting when the panel opens counts as choosing Agents. One answered in Claude before the opening moves nothing. With the switch Open Panel for Requests «Выезжать при запросе» on (the default), such a request opens the panel by itself, on Agents, when nothing is showing.
 _Avoid_: home tab, start tab
 
 **Pane**:
@@ -59,7 +59,7 @@ How far into a physical notch the pointer has to be before the dwell starts coun
 _Avoid_: sensitivity, inset, slack
 
 **Typing tab**:
-A tab that takes the keyboard on arrival without activating Cyclop: Translate, Currency, Layout, Snippets and To-Do, and the Teleprompter while its script is empty. Claude is not one: it takes the keyboard only when the owner asks to type an answer. The keyboard goes back when the tab is left, the panel collapses or another app is clicked; Esc gives it back in no tab; in Translate, Currency, Layout, Snippets and To-Do it clears the field.
+A tab that takes the keyboard on arrival without activating Cyclop: Translate, Currency, Layout, Snippets and To-Do, and the Teleprompter while its script is empty. Agents is not one: it takes the keyboard only when the owner asks to type an answer. The keyboard goes back when the tab is left, the panel collapses or another app is clicked; Esc gives it back in no tab; in Translate, Currency, Layout, Snippets and To-Do it clears the field.
 _Avoid_: focus mode
 
 **Pin**:
@@ -178,13 +178,21 @@ _Avoid_: open (that is the panel's state), completed, closed
 A macOS notification about one task, set to come in so many minutes or at a time of day. A task has at most one; a new one replaces it, and marking the task done or deleting it cancels it.
 _Avoid_: alarm, alert, timer (one kind of reminder), Reminders (Apple's app, which Cyclop does not use)
 
-**Claude** «Claude»:
-The tab that shows the Claude sessions on this Mac and lets a request be answered without switching to Claude.
-_Avoid_: Agents, Sessions (as its name), chat
+**Agents** «Агенты»:
+The tab that shows the agent sessions on this Mac and lets a Claude request be answered without switching to Claude. Called `claude` in code: until December 2026 it showed only Claude, under that name.
+_Avoid_: Claude (as its name), Sessions (as its name), chat
+
+**Agent session** «сессия»:
+A Claude session, or another agent's thread in bb (today Codex's). The second kind is seen only through bb: its state and name, never its requests, which are answered in bb.
+_Avoid_: chat, conversation; "session" alone outside the tab (a caffeine session is another thing)
 
 **Claude session** «сессия»:
-One running Claude Code on this Mac, started from the Claude app, an editor or a terminal. Chats on claude.ai and cloud sessions are not Claude sessions: Cyclop cannot see them.
+One running Claude Code on this Mac, started from the Claude app, an editor, a terminal or bb. Chats on claude.ai and cloud sessions are not Claude sessions: Cyclop cannot see them.
 _Avoid_: chat, agent, conversation; "session" alone outside the tab (a caffeine session is another thing)
+
+**bb** «bb»:
+The owner's agent app, which runs Claude and Codex as threads. A Claude session in bb is listed from Claude's own files under the thread's name in bb's sidebar; another agent's thread is listed from bb itself.
+_Avoid_: client, IDE (what bb calls itself)
 
 **Working** «работает», **waiting** «ждёт», **idle** «свободна»:
 The three states of a Claude session: busy on its own, stopped on a request, or done with its turn and ready for the owner's next message.
@@ -202,8 +210,8 @@ _Avoid_: approve (one answer to one kind of request), decision
 What lets requests reach the panel: an entry Cyclop writes into Claude's settings at the press of a button and removes the same way. Without it the tab shows Claude sessions but cannot answer.
 _Avoid_: hook (how it is made), integration, «соединение» (a network request)
 
-**Open in Claude** «Открыть в Claude»:
-Going to a Claude session in the app it runs in; in a terminal, to the session's own tab when macOS allows Automation, else only the terminal is brought forward.
+**Open in Claude** «Открыть в Claude», **Open in bb** «Открыть в bb»:
+Going to an agent session in the app it runs in; in a terminal, to the session's own tab when macOS allows Automation, else only the terminal is brought forward; in bb, to its thread.
 _Avoid_: jump, focus
 
 **Plan choice** «Как продолжить план»:
@@ -218,7 +226,7 @@ _Avoid_: restart, fork (that is one way it is made), migration
 The tab that cannot be hidden.
 
 **Settings pages** «Cyclop» and «Вкладки»:
-Settings has two pages behind a switch at the top: Cyclop, for the app's own settings (General, Show in Panel, Displays, Configuration, Quit), and Tabs, for what belongs to one tab (Screenshots, Snippets, Claude). The page is not saved: Settings starts on Cyclop after launch and otherwise shows the page last chosen.
+Settings has two pages behind a switch at the top: Cyclop, for the app's own settings (General, Show in Panel, Displays, Configuration, Quit), and Tabs, for what belongs to one tab (Screenshots, Snippets, Agents). The page is not saved: Settings starts on Cyclop after launch and otherwise shows the page last chosen.
 _Avoid_: section (that belongs to Hide Contents), tab (the page switch is not a tab)
 
 ### Across tabs
@@ -228,7 +236,7 @@ A menu bar option that covers what chosen sections show with a field of drifting
 _Avoid_: privacy mode, blur, spoiler
 
 **Section**:
-One tab's share of Hide Contents: clipboard, snippets, Claude or to-do. The Claude section covers the names of Claude sessions and the text of requests, and a covered request cannot be answered until it is revealed.
+One tab's share of Hide Contents: clipboard, snippets, agents or to-do. The Agents section covers the names of agent sessions and the text of requests, and a covered request cannot be answered until it is revealed.
 _Avoid_: category
 
 **Reveal** (Show «Показать»):

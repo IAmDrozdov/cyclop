@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The Claude sessions on this Mac, waiting first; or the request the owner is answering.
+/// The agent sessions on this Mac, waiting first; or the request the owner is answering.
 struct ClaudePane: View {
     @ObservedObject var store: ClaudeStore
     @ObservedObject var privacy: PrivacyMode
@@ -21,7 +21,7 @@ struct ClaudePane: View {
             // Each request starts with its own state: the field closed and empty.
             .id(request.id)
         } else if store.sessions.isEmpty && store.handoffs.isEmpty {
-            Text("No Claude sessions")
+            Text("No agent sessions")
                 .font(.system(size: 11))
                 .foregroundStyle(Theme.tertiary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -53,14 +53,15 @@ struct ClaudePane: View {
     private func row(_ session: ClaudeSession) -> some View {
         let request = store.request(forSession: session)
         return SessionRow(
-            session: session, store: store, privacy: privacy, invites: session.state == .waiting && store.connection != .connected,
+            session: session, store: store, privacy: privacy,
+            invites: session.agent == nil && session.state == .waiting && store.connection != .connected,
             showSettings: showSettings,
             open: {
                 if let request {
                     picked = request.id
                     showsList = false
                 } else {
-                    store.openInClaude(session)
+                    store.openSession(session)
                 }
             }
         )
@@ -166,7 +167,7 @@ private struct HandoffRow: View {
         switch status.place {
         case .app: return localized("Opened in Claude. Type go there to start.")
         case .editor: return localized("Opened in the editor. Choose the mode there and type go to start.")
-        case .terminal: return localized("Started in the terminal.")
+        case .terminal, .bb: return localized("Started in the terminal.")
         }
     }
 
@@ -211,7 +212,9 @@ private struct SessionRow: View {
     let open: () -> Void
     @State private var hovering = false
 
-    private var rowKey: String { "claude.session.\(session.pid)" }
+    private var rowKey: String { "claude.session.\(session.id)" }
+    /// The dust pattern of the row: the same for as long as the session is listed.
+    private var seed: UInt64 { session.id.utf8.reduce(0xcbf2_9ce4_8422_2325) { ($0 ^ UInt64($1)) &* 0x100_0000_01b3 } }
     private var hidden: Bool { privacy.hides(.claude, rowKey) }
 
     var body: some View {
@@ -244,10 +247,10 @@ private struct SessionRow: View {
             VStack(alignment: .leading, spacing: 1) {
                 SpoilerText(
                     text: session.name, hidden: hidden, font: .system(size: 11, weight: .medium),
-                    height: 11, seed: UInt64(truncatingIfNeeded: session.pid) &* 0x9E3779B97F4A7C15)
+                    height: 11, seed: seed)
                 SpoilerText(
                     text: Self.shortened(session.folder), hidden: hidden, font: .system(size: 9),
-                    color: Theme.tertiary, height: 9, seed: UInt64(truncatingIfNeeded: session.pid) &+ 7)
+                    color: Theme.tertiary, height: 9, seed: seed &+ 7)
             }
             Spacer(minLength: 6)
             if hovering, privacy.covers(.claude) {
@@ -268,7 +271,7 @@ private struct SessionRow: View {
         .frame(height: 36)
         .contentShape(Rectangle())
         .onTapGesture(perform: open)
-        .help(store.request(forSession: session) == nil ? localized("Open in Claude") : localized("Answer"))
+        .help(store.request(forSession: session) == nil ? session.place.openTitle : localized("Answer"))
     }
 
     private var color: Color {
@@ -287,12 +290,16 @@ private struct SessionRow: View {
         }
     }
 
+    /// Where the session runs, after the agent's name when it is not Claude: `Codex · bb`.
     private var placeLabel: String {
+        let place: String
         switch session.place {
-        case .app: return localized("Claude app")
-        case .editor: return localized("Editor")
-        case .terminal: return localized("Terminal")
+        case .app: place = localized("Claude app")
+        case .editor: place = localized("Editor")
+        case .terminal: place = localized("Terminal")
+        case .bb: place = "bb"
         }
+        return [session.agent, place].compactMap { $0 }.joined(separator: " · ")
     }
 
     private static func shortened(_ path: String) -> String {
@@ -348,7 +355,7 @@ private struct RequestView: View {
                     } else if request.kind == .plan {
                         PlanCard(
                             request: request, store: store, hidden: hidden, seed: seed,
-                            wantsKeyboard: $wantsKeyboard, open: openInClaude)
+                            wantsKeyboard: $wantsKeyboard, openTitle: openTitle, open: openInClaude)
                     } else {
                         elsewhere
                     }
@@ -393,7 +400,7 @@ private struct RequestView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help(localized("Open in Claude"))
+                .help(openTitle)
             }
         }
     }
@@ -408,12 +415,14 @@ private struct RequestView: View {
         Text("This question takes several options: answer it in Claude")
             .font(.system(size: 10))
             .foregroundStyle(Theme.secondary)
-        CardButton(title: localized("Open in Claude"), action: openInClaude)
+        CardButton(title: openTitle, action: openInClaude)
             .allowsHitTesting(!hidden)
     }
 
+    private var openTitle: String { (session?.place ?? .app).openTitle }
+
     private func openInClaude() {
-        if let session, !hidden { store.openInClaude(session) }
+        if let session, !hidden { store.openSession(session) }
     }
 }
 
@@ -681,6 +690,7 @@ private struct PlanCard: View {
     let hidden: Bool
     let seed: UInt64
     @Binding var wantsKeyboard: Bool
+    let openTitle: String
     let open: () -> Void
     @State private var remarking: Bool
     /// The choice rows are open; they stand in for the plan's beginning.
@@ -688,13 +698,14 @@ private struct PlanCard: View {
 
     init(
         request: ClaudeRequest, store: ClaudeStore, hidden: Bool, seed: UInt64, wantsKeyboard: Binding<Bool>,
-        open: @escaping () -> Void
+        openTitle: String, open: @escaping () -> Void
     ) {
         self.request = request
         self.store = store
         self.hidden = hidden
         self.seed = seed
         _wantsKeyboard = wantsKeyboard
+        self.openTitle = openTitle
         self.open = open
         _remarking = State(initialValue: store.draft(of: request.id) != nil)
         _expanded = State(initialValue: store.choiceExpanded(of: request.id))
@@ -718,7 +729,7 @@ private struct PlanCard: View {
                 send: { store.sendBack(request.id, remarks: $0) }, cancel: { remarking = false })
         }
         HStack(spacing: 4) {
-            CardButton(title: localized("Open in Claude"), action: open)
+            CardButton(title: openTitle, action: open)
             CardButton(title: localized("Approve"), prominent: true) { store.approve(request.id) }
             CardButton(title: localized("Send Back with Remarks…")) {
                 store.openField(of: request.id)
@@ -760,7 +771,7 @@ private struct PlanSummaryLine: View {
         switch store.preparedHandoffPlace(of: id) {
         case .app: parts.append(ClaudeHandoff.preparedMode(choice.mode, in: .app).title)
         case .editor: break
-        case .terminal, nil: parts.append(choice.mode.title)
+        case .terminal, .bb, nil: parts.append(choice.mode.title)
         }
         return parts.joined(separator: " · ")
     }
@@ -990,4 +1001,9 @@ private struct OptionButton: View {
         .onHover { hovering = $0 }
         .animation(Theme.contentAnimation, value: hovering)
     }
+}
+
+extension ClaudeSession.Place {
+    /// The words of the button that goes to a session here.
+    var openTitle: String { self == .bb ? localized("Open in bb") : localized("Open in Claude") }
 }

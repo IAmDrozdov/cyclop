@@ -51,8 +51,33 @@ enum Demo {
         ClaudeStore(
             folder: sessions,
             isAlive: { _, _ in true },
-            defaultPlanChoice: { PlanChoice(ConfigStore.shared.planApproval) }
+            defaultPlanChoice: { PlanChoice(ConfigStore.shared.planApproval) },
+            bb: DemoBB(),
+            // The seeded pids may belong to real processes: only the seed's own bb session is in bb.
+            bbThreadOf: { $0 == bbSessionPid ? bbSessionThread : "" }
         )
+    }
+
+    /// The seeded session that runs in bb, and its thread.
+    static let bbSessionPid = 47990
+    static let bbSessionThread = "thr_demo0docs"
+
+    /// Seeded bb threads, never those of a bb running on the same Mac: a Codex thread at work, and the
+    /// thread of the seeded Claude session in bb.
+    private struct DemoBB: BBConnecting {
+        func threads() async -> [BBThread]? {
+            let now = Demo.now()
+            return [
+                BBThread(
+                    id: "thr_demo0codex", provider: "codex", title: "Migrate payouts to the v2 API", status: "active",
+                    waiting: false, statusChanged: now.addingTimeInterval(-7 * 60), folder: "/Users/demo/code/payments"),
+                BBThread(
+                    id: bbSessionThread, provider: BBThreads.claudeProvider, title: "API reference cleanup", status: "idle",
+                    waiting: false, statusChanged: now.addingTimeInterval(-38 * 60), folder: "/Users/demo/code/docs"),
+            ]
+        }
+
+        func open(thread id: String) {}
     }
 
     @MainActor static func makeMeetings() -> MeetingStore {
@@ -224,7 +249,7 @@ enum Demo {
             minutesAgo: 12),
         SessionSeed(
             pid: 47990, id: "e3d4c5b6-a7f8-4e9d-8c1b-2a3f4e5d6c7b", name: "API reference cleanup",
-            cwd: "/Users/demo/code/docs", entrypoint: "cli", status: "idle", waitingFor: nil, minutesAgo: 38),
+            cwd: "/Users/demo/code/docs", entrypoint: "sdk-cli", status: "idle", waitingFor: nil, minutesAgo: 38),
     ]
 
     // MARK: - Meetings

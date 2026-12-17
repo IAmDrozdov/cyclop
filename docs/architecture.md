@@ -137,7 +137,7 @@ would have required Accessibility.
 
 **Hiding contents.** The "Hide Contents" menu bar item covers what the tabs
 show with a field of twinkling dots — for a screen-shared call, a stream, or a
-café. Enabled as a whole or per section — clipboard, snippets, Claude and to-do —
+café. Enabled as a whole or per section — clipboard, snippets, agents and to-do —
 and off by default. A hidden row is not drawn at all: this is no blur, there is
 nothing in the frame to recover, and the field covers the whole row rather than
 tracing the glyphs — a silhouette would give away the length. The eye on a row
@@ -310,10 +310,10 @@ a power port, the one seam the store's tests use.
 
 **Meetings.** A recording is two tracks because the owner's voice and the other side's reach the Mac by different roads: the microphone, and everything the Mac plays, caught by a Core Audio process tap on a private aggregate device. Two tracks make «Me» and «Speaker» exact for free; separating voices is only needed on the system track. Both are written as uncompressed 16-bit PCM in CAF, because compressed AAC in a CAF is unreadable until its packet table is written at close, and a killed app would lose the whole meeting. The tracks are compressed to one stereo `audio.m4a` only after the transcript is on disk, and the originals go only after the result is checked, unless «Keep original tracks» is on: then `mic.caf` and `system.caf` stay beside it (about 1 GB per hour) so a meeting can be replayed through the pipeline. Processing runs after Stop, one meeting at a time: with both sides present, the microphone is cleaned against a mono mix of the system track (LocalVQE), each track is recognised with no language hint, the system track is split into voices (Sortformer) on the same file the recogniser read so both share one clock, words get a voice when it covers half of them and leads the runner-up by a fifth, the lines are merged by time, and a line of the owner that only repeats the other side is dropped. `transcript.json` is written after the Markdown file and is the mark of a finished meeting, so a crash in between is simply processed again. Every step falls back toward keeping text: no library, a bad checksum or a failed separation leaves a transcript from the raw tracks. The signature has to be stable: macOS ties the microphone and system audio permissions to it, and an ad-hoc signature changes with every build, so the build signs with a self-signed «Cyclop Local» when it exists. Sortformer replaced FluidAudio's offline clustering after a test on call-quality audio (opus 24 kbit/s) of two to six real voices: the clustering found two voices in every scene and its mean error was 52 %, Sortformer's 26 %. It sees four voices at most, so a call with more merges the extra ones.
 
-**Claude.** Claude Code leaves one small file per running process in
+**Claude.** The tab is Agents on screen and `claude` in code; in these notes «Claude» as a tab means it. Claude Code leaves one small file per running process in
 `~/.claude/sessions/`: the process id and its start time, the name, the folder,
 the entrypoint (which says whether the session runs in the Claude app, an editor
-or a terminal) and the state. The tab reads those files and nothing else, except
+or a terminal) and the state. Of Claude's own files the tab reads those and nothing else, except
 that a plan request makes it read the model name from a transcript's tail (see the
 hand-off below). The format is internal, so the decoder is tolerant: every field is
 optional, a file that does not parse or has no state is skipped, an unknown state
@@ -322,6 +322,29 @@ process, because the age of the file says nothing. The folder is watched for
 entries added and removed, a slow timer covers a file rewritten in place and a
 process that died without removing its file, and a reading is also taken when the
 panel opens and when a request arrives.
+
+bb, the agent app the owner works in, runs Claude Code as an ordinary process
+(entrypoint `sdk-cli`), so its sessions come in through the same files. bb puts
+`BB_THREAD_ID` into the environment of every agent it starts; Cyclop reads it from
+the process (`ProcessTable.environment`, the same `sysctl` as the command line) to
+tell a bb session from a terminal one, to show it under the thread's name in bb's
+sidebar and to open its thread. Other agents in bb (Codex) leave no such files, so
+while the tab is on a rail, a panel is open and bb.app is running, Cyclop asks bb
+for its threads on the opening and every 5 seconds after with `~/.bb/bin/bb thread
+list --json` (`SystemBB`); each asking starts a process, so a closed panel asks
+nothing, and the waiting count it would feed shows only in an open one. That is the
+command bb writes for the shell: it runs bb's CLI on bb's own runtime, so it needs
+no `node` on the bare PATH of an app started from the Finder. A thread of another
+provider becomes a row: working, waiting while bb holds a permission or a question
+for it, or idle (bb's statuses are pending, idle, starting, active, stopping and
+error); its requests are answered in bb. One listing bb does not answer keeps the
+rows, three in a row take them off; a CLI that hangs is killed after 10 seconds. Claude's threads are not taken
+from that list, because their rows and requests come from Claude's files. bb
+registers no link scheme, so Open in bb brings bb forward and runs `bb thread open
+<id>`. Inherited `BB_` variables are dropped from the CLI's environment: a Cyclop
+launched from a bb thread would otherwise act as that thread. A plan in bb is
+approved only in its own session: a hand-off would start a new `claude` in a
+terminal or the Claude app, away from bb.
 
 States can be read; an answer has to get into the Claude Code process, and the one
 supported door is a hook. Cyclop keeps one `PermissionRequest` entry in Claude's

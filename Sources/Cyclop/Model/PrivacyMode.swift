@@ -30,7 +30,7 @@ final class PrivacyMode: ObservableObject {
             switch self {
             case .clipboard: return localized("Clipboard")
             case .snippets: return localized("Snippets")
-            case .claude: return localized("Claude")
+            case .claude: return localized("Agents")
             case .todo: return localized("To-Do")
             }
         }

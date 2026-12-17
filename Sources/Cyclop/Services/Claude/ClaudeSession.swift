@@ -1,24 +1,38 @@
 import Foundation
 
-/// One running Claude Code process, as the tab shows it.
+/// One agent session, as the tab shows it: a running Claude Code process, or another agent's bb thread.
 struct ClaudeSession: Identifiable, Equatable {
     enum State: Equatable { case working, waiting, idle }
-    enum Place: Equatable { case app, editor, terminal }
+    enum Place: Equatable { case app, editor, terminal, bb }
 
-    let pid: Int
+    /// The Claude Code process; nil for another agent, which Cyclop sees only through bb.
+    let pid: Int?
     let sessionID: String?
     /// The Claude app's own id for the session; only sessions started there have one.
     let hostSessionID: String?
-    let name: String
+    var name: String
     let folder: String
-    let place: Place
+    var place: Place
     let state: State
     /// When the state last changed.
     let since: Date
     /// What the session file says is asked (`input needed`, `permission prompt`).
     let waitingFor: String?
+    /// The bb thread the session runs in.
+    var bbThreadID: String? = nil
+    /// The agent's name when it is not Claude (`Codex`); only Claude's requests reach the panel.
+    var agent: String? = nil
 
-    var id: Int { pid }
+    var id: String { pid.map(String.init) ?? bbThreadID ?? name }
+
+    /// The same session as a thread of bb, under the thread's name there when it has one.
+    func inBB(thread: String, title: String?) -> ClaudeSession {
+        var session = self
+        session.place = .bb
+        session.bbThreadID = thread
+        if let title, !title.isEmpty { session.name = title }
+        return session
+    }
 }
 
 /// `~/.claude/sessions/<pid>.json`. An internal format of Claude Code, so every

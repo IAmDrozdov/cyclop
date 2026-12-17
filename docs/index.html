@@ -50,7 +50,7 @@
       "programmingLanguage": "Swift",
       "codeRepository": "https://github.com/akalikbergenov/cyclop",
       "featureList": [
-        "Claude: the state of your Claude Code sessions, and answers to their requests from the panel",
+        "Agents: the state of your Claude Code sessions and Codex threads in bb, and answers to Claude's requests from the panel",
         "File shelf with drag and drop",
         "Clipboard history",
         "Snippets",
@@ -91,12 +91,12 @@
         {
           "@type": "Question",
           "name": "Does Cyclop send anything over the network?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No telemetry and no analytics. Everything stays on the machine. The only outgoing requests are Currency's exchange rates, refreshed every hour while the tab is on, and, once and by a button, the speech models of Meetings. The Claude tab listens on a local socket that only you can reach, and writes one entry into Claude Code's settings file only when you press a button; neither is a network connection. Only when you approve a plan into a new session does Cyclop start claude itself." }
+          "acceptedAnswer": { "@type": "Answer", "text": "No telemetry and no analytics. Everything stays on the machine. The only outgoing requests are Currency's exchange rates, refreshed every hour while the tab is on, and, once and by a button, the speech models of Meetings. The Agents tab listens on a local socket that only you can reach, and writes one entry into Claude Code's settings file only when you press a button; neither is a network connection. Only when you approve a plan into a new session does Cyclop start claude itself." }
         },
         {
           "@type": "Question",
           "name": "What does Cyclop cost in memory and battery?",
-          "acceptedAnswer": { "@type": "Answer", "text": "A tab's background work, a poll, an observer or a timer, runs only while the tab is on a rail, so a tab switched off in Settings costs nothing. The Claude tab re-reads Claude Code's session files every five seconds while it is on. The application bundle is 17 MB." }
+          "acceptedAnswer": { "@type": "Answer", "text": "A tab's background work, a poll, an observer or a timer, runs only while the tab is on a rail, so a tab switched off in Settings costs nothing. The Agents tab re-reads Claude Code's session files every five seconds while it is on. The application bundle is 17 MB." }
         }
       ]
     }
@@ -211,8 +211,9 @@ footer a{color:var(--dim)}
   Settings and it costs nothing.</p>
 
   <div class="tabs">
-    <div class="tab"><h3>Claude</h3><p>Your Claude Code sessions on this Mac, the ones that wait
-      first: working, waiting or idle, and where each runs. When a session asks for a permission,
+    <div class="tab"><h3>Agents</h3><p>Your agent sessions on this Mac, the ones that wait
+      first: working, waiting or idle, and where each runs: Claude Code in the Claude app, an editor,
+      a terminal or bb, and Codex threads in bb, which open in their thread. When a Claude session asks for a permission,
       puts a question or proposes a plan, the request appears in the panel and can be answered there,
       while Claude keeps asking in its own window and the first answer counts. A request slides the
       panel out by itself unless Open Panel for Requests is off in Settings, and a click on a session
@@ -309,7 +310,7 @@ cd cyclop &amp;&amp; ./Scripts/bundle.sh release</code></pre>
     <p>Nothing is asked at launch; each request comes with the first press of the button that needs
     it. Start Recording in the Meetings tab asks for the microphone and for system audio recording,
     and the first Export for Downloads. The first reminder set in To-Do asks for notifications. Cyclop requests no Accessibility and no Screen Recording.
-    The Claude tab asks once more: when you press Open in Claude on a session that runs in Terminal
+    The Agents tab asks once more: when you press Open in Claude on a session that runs in Terminal
     or iTerm, or hand an approved plan off to a new terminal session, macOS asks whether Cyclop may
     control that terminal, to select the session's tab or type the <code>claude</code> command.
     Refused, Open in Claude only brings the terminal forward, and a hand-off stops with “Automation
@@ -325,7 +326,7 @@ cd cyclop &amp;&amp; ./Scripts/bundle.sh release</code></pre>
     <p>No telemetry and no analytics of any kind. The only outgoing requests in the whole app are Currency's
     exchange rates, refreshed every hour while the tab is on, and the one-time download of the Meetings speech models, and everything else — clipboard, files,
     snippets, scripts — stays on the machine.</p>
-    <p>The Claude tab is not a network connection: it listens on a local socket that only you can
+    <p>The Agents tab is not a network connection: it listens on a local socket that only you can
     reach, and writes one entry into Claude Code's settings file, only when you press Connect to
     Claude and with a copy of the file kept. SECURITY.md in the repository says what is left behind
     if the app is deleted while connected. Only when you approve a plan into a new session does
@@ -338,7 +339,7 @@ cd cyclop &amp;&amp; ./Scripts/bundle.sh release</code></pre>
 
   <details><summary>What does it cost in memory and battery?</summary>
     <p>A tab's background work, a poll, an observer or a timer, runs only while the tab is on a rail,
-    so a tab switched off in Settings costs nothing. The Claude tab re-reads Claude Code's session
+    so a tab switched off in Settings costs nothing. The Agents tab re-reads Claude Code's session
     files every five seconds while it is on.</p></details>
 
   <details><summary>Which macOS versions are supported?</summary>

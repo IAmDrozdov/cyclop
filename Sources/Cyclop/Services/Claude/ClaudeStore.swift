@@ -1,6 +1,7 @@
 import Foundation
 
-/// The Claude tab's sessions, read from Claude Code's own session files, and the requests they send through the connection.
+/// The Agents tab's sessions: Claude Code's, read from its own session files, with the requests they send through the
+/// connection; and other agents' threads in bb, as bb lists them.
 @MainActor
 final class ClaudeStore: ObservableObject {
     /// How long after finishing an idle session stays in the list; an older one is not listed at all.
@@ -56,12 +57,23 @@ final class ClaudeStore: ObservableObject {
     private let newSessionID: () -> String
     private let waitForIdle: TimeInterval
     private let handoffLinger: TimeInterval
+    private let bb: any BBConnecting
+    private let bbThreadOf: (Int) -> String?
     private var watcher: DispatchSourceFileSystemObject?
     private var timer: Timer?
     private var running = false
     private var listening = false
     /// How many settings readings in a row found the file unreadable.
     private var unreadableReadings = 0
+    /// bb's threads as last listed; empty while bb is not running.
+    private var bbThreads: [BBThread] = []
+    private var bbListing: Task<Void, Never>?
+    /// How many listings in a row bb did not answer.
+    private var bbMisses = 0
+    /// Whether a panel is open. bb is asked only then: each listing starts bb's CLI, a process of its own.
+    private var panelOpen = false
+    /// The bb thread of each listed Claude process, "" for one outside bb; a process's environment does not change.
+    private var bbThreadOfProcess: [Int: String] = [:]
     /// Requests whose session was missing from the last reload: withdrawn if it is missing from the next too.
     private var missing: Set<UUID> = []
     /// The relay of each request in `requests`.
@@ -113,7 +125,9 @@ final class ClaudeStore: ObservableObject {
         executable: @escaping (Int) -> URL? = ClaudeStore.claudeExecutable(ofProcess:),
         newSessionID: @escaping () -> String = { UUID().uuidString.lowercased() },
         waitForIdle: TimeInterval = 5,
-        handoffLinger: TimeInterval = 8
+        handoffLinger: TimeInterval = 8,
+        bb: any BBConnecting = SystemBB(),
+        bbThreadOf: @escaping (Int) -> String? = { ProcessTable.environment(of: $0).map { $0["BB_THREAD_ID"] ?? "" } }
     ) {
         self.folder = folder
         self.isAlive = isAlive
@@ -130,6 +144,8 @@ final class ClaudeStore: ObservableObject {
         self.newSessionID = newSessionID
         self.waitForIdle = waitForIdle
         self.handoffLinger = handoffLinger
+        self.bb = bb
+        self.bbThreadOf = bbThreadOf
     }
 
     /// The `claude` to run for a session: its own process's when that is one, else a usual place.
@@ -147,6 +163,7 @@ final class ClaudeStore: ObservableObject {
         reload()
         readConnection()
         watch()
+        listBB()
         guard timer == nil else { return }
         timer = Timer.scheduledTimer(withTimeInterval: Self.pollInterval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
@@ -155,6 +172,7 @@ final class ClaudeStore: ObservableObject {
                 if self.watcher == nil { self.watch() }
                 self.reload()
                 self.readConnection()
+                self.listBB()
             }
         }
     }
@@ -167,7 +185,38 @@ final class ClaudeStore: ObservableObject {
         timer = nil
         watcher?.cancel()
         watcher = nil
+        bbListing?.cancel()
+        bbListing = nil
+        bbThreads = []
+        bbMisses = 0
+        bbThreadOfProcess = [:]
         sessions = []
+    }
+
+    /// A panel opened or closed; an opening lists bb's threads at once.
+    func setPanelOpen(_ open: Bool) {
+        panelOpen = open
+        if open { listBB() }
+    }
+
+    private func listBB() {
+        guard running, panelOpen, bbListing == nil else { return }
+        bbListing = Task { [weak self] in await self?.refreshBB() }
+    }
+
+    /// Asks bb for its threads and lists them; for the timer, and for tests to await.
+    func refreshBB() async {
+        let answer = await bb.threads()
+        // A cancelled listing was already let go by `endBackground`.
+        guard running, !Task.isCancelled else { return }
+        bbListing = nil
+        // One listing bb did not answer keeps the rows; three in a row take them off.
+        bbMisses = answer == nil ? bbMisses + 1 : 0
+        let threads = answer ?? (bbMisses >= 3 ? [] : bbThreads)
+        if threads != bbThreads {
+            bbThreads = threads
+            reload()
+        }
     }
 
     private func watch() {
@@ -189,7 +238,10 @@ final class ClaudeStore: ObservableObject {
         let entries = (try? FileManager.default.contentsOfDirectory(
             at: folder, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]
         )) ?? []
-        let found = entries.filter { $0.pathExtension == "json" }.compactMap { session(at: $0, now: moment) }
+        let claude = entries.filter { $0.pathExtension == "json" }.compactMap { session(at: $0, now: moment) }
+        let livePids = Set(claude.compactMap(\.pid))
+        bbThreadOfProcess = bbThreadOfProcess.filter { livePids.contains($0.key) }
+        let found = claude + bbThreads.compactMap { BBThreads.session(of: $0, now: moment) }
 
         let waiting = found.filter { $0.state == .waiting }.sorted { $0.since < $1.since }
         let working = found.filter { $0.state == .working }.sorted { $0.since > $1.since }
@@ -395,7 +447,7 @@ final class ClaudeStore: ObservableObject {
     /// Claude or the editor when Approve hands the plan off to a session prepared for it, where the effort (and,
     /// in the editor, the mode) is chosen when the session opens; nil otherwise.
     func preparedHandoffPlace(of id: UUID) -> ClaudeSession.Place? {
-        guard planRoute(of: id) == .handoff, let place = facts[id]?.place, place != .terminal else { return nil }
+        guard planRoute(of: id) == .handoff, let place = facts[id]?.place, place == .app || place == .editor else { return nil }
         return place
     }
 
@@ -415,14 +467,14 @@ final class ClaudeStore: ObservableObject {
         let host = opener.hostApp(ofProcess: request.pid)
         let transcript = request.transcriptPath.map { ($0 as NSString).expandingTildeInPath }
             ?? ClaudeHandoff.transcriptPath(folder: folder, sessionID: request.sessionID, home: home)
-        let claude = place == .terminal ? nil : executable(request.pid)
+        let claude = place == .app || place == .editor ? executable(request.pid) : nil
         return PlanFacts(
             sessionModel: transcriptModel(URL(fileURLWithPath: transcript)),
             bypassAllowed: processArguments(request.pid).map { ClaudeHandoff.allowsBypass(arguments: $0) } ?? false,
             unavailable: ClaudeHandoff.unavailable(
                 planFile: request.planFilePath, agentID: request.agentID, folder: folder, place: place,
                 hostBundleID: host?.bundleID, hostURLScheme: host?.urlScheme,
-                typed: [request.sessionID, transcript], hasExecutable: place == .terminal || claude != nil),
+                typed: [request.sessionID, transcript], hasExecutable: claude != nil || place == .terminal),
             place: place, host: host, executable: claude, sessionName: session?.name ?? "Claude", folder: folder,
             transcript: transcript)
     }
@@ -575,6 +627,9 @@ final class ClaudeStore: ObservableObject {
                 return finish(id, .failed(.noLink))
             }
             opener.open(link)
+        case .bb:
+            // Not offered in bb (unavailable); this is a guard.
+            return finish(id, .failed(.noLink))
         }
         finish(id, .opened)
     }
@@ -624,27 +679,29 @@ final class ClaudeStore: ObservableObject {
         switch place {
         case .app: return link(scheme: "claude", host: "resume", path: "", session: id)
         case .editor: return host?.urlScheme.flatMap { link(scheme: $0, host: "anthropic.claude-code", path: "/open", session: id) }
-        case .terminal: return nil
+        case .terminal, .bb: return nil
         }
     }
 
-    // MARK: - Open in Claude
+    // MARK: - Open
 
     /// Takes the owner to the session in the app it runs in; where the app
     /// cannot be told apart or has no link, only brings it forward. In a terminal
-    /// the session's own tab is selected when macOS allows it.
-    func openInClaude(_ session: ClaudeSession) {
+    /// the session's own tab is selected when macOS allows it; in bb, its thread.
+    func openSession(_ session: ClaudeSession) {
+        if session.place == .bb, let thread = session.bbThreadID { return bb.open(thread: thread) }
+        guard let pid = session.pid else { return }
         switch session.place {
         case .app:
             if let id = session.hostSessionID,
                 let link = Self.link(scheme: "claude", host: "code", path: "/continue", session: id)
             {
                 opener.open(link)
-            } else if let app = opener.hostApp(ofProcess: session.pid) {
+            } else if let app = opener.hostApp(ofProcess: pid) {
                 opener.bringForward(app)
             }
         case .editor:
-            guard let app = opener.hostApp(ofProcess: session.pid) else { return }
+            guard let app = opener.hostApp(ofProcess: pid) else { return }
             if let scheme = app.urlScheme, let id = session.sessionID,
                 let link = Self.link(scheme: scheme, host: "anthropic.claude-code", path: "/open", session: id)
             {
@@ -652,9 +709,9 @@ final class ClaudeStore: ObservableObject {
             } else {
                 opener.bringForward(app)
             }
-        case .terminal:
-            guard let app = opener.hostApp(ofProcess: session.pid) else { return }
-            if !opener.focusTab(ofProcess: session.pid, in: app) { opener.bringForward(app) }
+        case .terminal, .bb:
+            guard let app = opener.hostApp(ofProcess: pid) else { return }
+            if !opener.focusTab(ofProcess: pid, in: app) { opener.bringForward(app) }
         }
     }
 
@@ -673,8 +730,16 @@ final class ClaudeStore: ObservableObject {
         guard let data = try? Data(contentsOf: url),
             let file = try? JSONDecoder().decode(ClaudeSessionFile.self, from: data),
             let session = file.session(fallbackPid: Int(url.deletingPathExtension().lastPathComponent), now: now),
-            isAlive(session.pid, file.procStart)
+            let pid = session.pid, isAlive(pid, file.procStart)
         else { return nil }
-        return session
+        guard let thread = bbThread(ofProcess: pid) else { return session }
+        return session.inBB(thread: thread, title: bbThreads.first { $0.id == thread }?.title)
+    }
+
+    /// `bbThreadOf` gives "" for a process outside bb and nil when its environment could not be read, which is asked again.
+    private func bbThread(ofProcess pid: Int) -> String? {
+        guard let thread = bbThreadOfProcess[pid] ?? bbThreadOf(pid) else { return nil }
+        bbThreadOfProcess[pid] = thread
+        return thread.isEmpty ? nil : thread
     }
 }

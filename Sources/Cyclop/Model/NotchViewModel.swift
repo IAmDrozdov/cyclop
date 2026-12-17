@@ -9,7 +9,7 @@ final class NotchViewModel: ObservableObject {
 
         var symbol: String {
             switch self {
-            case .claude: return "asterisk"
+            case .claude: return "brain.head.profile"
             case .shelf: return "tray.full.fill"
             case .clipboard: return "list.clipboard.fill"
             case .snippets: return "pin.fill"
@@ -26,7 +26,7 @@ final class NotchViewModel: ObservableObject {
 
         var title: String {
             switch self {
-            case .claude: return localized("Claude")
+            case .claude: return localized("Agents")
             case .shelf: return localized("Shelf")
             case .clipboard: return localized("Clipboard")
             case .snippets: return localized("Snippets")
@@ -217,6 +217,7 @@ final class NotchViewModel: ObservableObject {
         }
         // A session may have changed state while nobody looked.
         if active, isVisible(.claude) { claude.reload() }
+        claude.setPanelOpen(active)
         // Opening on the list is arriving at it (D9): the file may have been edited, and the day is today.
         if active, tab == .todo { arriveAtTodo(panelOpening: true) }
         if active {

@@ -41,24 +41,45 @@ enum ProcessTable {
 
     /// The process's command line (`argv`, program name first); nil when the kernel does not give it.
     static func arguments(of pid: Int) -> [String]? {
+        startup(of: pid)?.arguments
+    }
+
+    /// The process's environment as it was started; nil when the kernel does not give it.
+    static func environment(of pid: Int) -> [String: String]? {
+        guard let entries = startup(of: pid)?.environment else { return nil }
+        var environment: [String: String] = [:]
+        for entry in entries {
+            guard let equals = entry.firstIndex(of: "="), equals != entry.startIndex else { continue }
+            environment[String(entry[..<equals])] = String(entry[entry.index(after: equals)...])
+        }
+        return environment
+    }
+
+    /// `argv` and the `NAME=value` entries after it, from one `KERN_PROCARGS2` read.
+    private static func startup(of pid: Int) -> (arguments: [String], environment: [String])? {
         var mib: [Int32] = [CTL_KERN, KERN_PROCARGS2, Int32(pid)]
         var size = 0
         guard sysctl(&mib, UInt32(mib.count), nil, &size, nil, 0) == 0, size > MemoryLayout<Int32>.size else { return nil }
         var buffer = [UInt8](repeating: 0, count: size)
         guard sysctl(&mib, UInt32(mib.count), &buffer, &size, nil, 0) == 0, size > MemoryLayout<Int32>.size else { return nil }
-        // argc, the executable's path, NUL padding, then argc strings; the environment follows.
+        // argc, the executable's path, NUL padding, then argc strings; the environment follows, up to an empty string.
         let count = Int(buffer.withUnsafeBytes { $0.loadUnaligned(as: Int32.self) })
         var index = MemoryLayout<Int32>.size
         while index < size, buffer[index] != 0 { index += 1 }
         while index < size, buffer[index] == 0 { index += 1 }
-        var arguments: [String] = []
-        while arguments.count < count, index < size {
+        func next() -> String? {
+            guard index < size else { return nil }
             var end = index
             while end < size, buffer[end] != 0 { end += 1 }
-            arguments.append(String(decoding: buffer[index..<end], as: UTF8.self))
-            index = end + 1
+            defer { index = end + 1 }
+            return String(decoding: buffer[index..<end], as: UTF8.self)
         }
-        return arguments.count == count ? arguments : nil
+        var arguments: [String] = []
+        while arguments.count < count, let argument = next() { arguments.append(argument) }
+        guard arguments.count == count else { return nil }
+        var environment: [String] = []
+        while let entry = next(), !entry.isEmpty { environment.append(entry) }
+        return (arguments, environment)
     }
 
     private static func parent(of pid: Int) -> Int? {

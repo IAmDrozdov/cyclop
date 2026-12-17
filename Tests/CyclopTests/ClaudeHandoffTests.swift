@@ -95,6 +95,7 @@ struct ClaudeHandoffTests {
         #expect(unavailable(place: .editor, scheme: "cursor") == nil)
         #expect(unavailable(place: .editor, scheme: nil) == .noURLScheme)
         #expect(unavailable(place: .editor) == .noURLScheme)
+        #expect(unavailable(place: .bb, bundle: "dev.bb.desktop") == .inBB)
     }
 
     @Test func aControlCharacterInATerminalValueMakesTheHandoffUnavailable() {
