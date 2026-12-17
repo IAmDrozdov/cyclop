@@ -1,6 +1,6 @@
 {
-  "synced": "e7a8388",
-  "seen": {".claude/skills/update-readme/shoot.sh": "2e2455989d0a54ab8103a1503ef2454435f4a8da", "Sources/Cyclop/App/Demo.swift": "28d4bd1decfe76b47cd7f3471e3b47bcd388ca0e", "Sources/Cyclop/Notch/NotchController.swift": "da472285c6800844f02512bfac856388b87fc508", "Sources/Cyclop/UI/KeyboardLayoutPane.swift": "10881ad5ecc04930fe317413a0c074e9adfed55f", "docs/architecture.md": "04cb44bc853c3e8b14f8ba547fd6f85f666ac8ef", "docs/architecture.ru.md": "4220bbc4da49309a22eb5cd7097e8d654571e0f2"},
+  "synced": "4cced8b",
+  "seen": {"CONTEXT.md": "bcb835aa3da2268ddf3b5b8d4d56154618ba7eec"},
   "pending": [],
   "copies": {"docs/panel.png": "shelf.png"},
   "vars": {
@@ -16,7 +16,7 @@
   "sections": [
     {"heading": "Cyclop", "heading_ru": "Cyclop", "paths": ["Scripts/version", "Package.swift", ".github/workflows/build.yml"]},
     {"heading": "A tour of the panel", "heading_ru": "Обзор панели", "paths": ["{src}/Notch/", "{src}/Model/NotchViewModel.swift", "{src}/Model/RailOrder.swift", "{src}/Model/PrivacyMode.swift", "{ui}/NotchContentView.swift", "{ui}/SettingsPane.swift", "{ui}/Confirmation.swift", "{src}/App/AppDelegate.swift", "{src}/App/Strings.swift", "{src}/main.swift", "{svc}/ConfigStore.swift"]},
-    {"heading": "Claude", "heading_ru": "Claude", "paths": ["{svc}/Claude/", "{ui}/ClaudePane.swift", "{src}/Model/RequestOpening.swift"]},
+    {"heading": "Agents", "heading_ru": "Агенты", "paths": ["{svc}/Claude/", "{ui}/ClaudePane.swift", "{src}/Model/RequestOpening.swift"]},
     {"heading": "Shelf", "heading_ru": "Полка", "paths": ["{svc}/ShelfStore.swift", "{ui}/ShelfPane.swift", "{ui}/ShelfDragSource.swift", "{svc}/ScreenshotVault.swift", "{svc}/ScreenshotFolderWatcher.swift"]},
     {"heading": "Clipboard", "heading_ru": "Буфер", "paths": ["{svc}/ClipboardStore.swift", "{ui}/ClipboardPane.swift"]},
     {"heading": "Snippets", "heading_ru": "Заготовки", "paths": ["{svc}/SnippetStore.swift", "{ui}/SnippetsPane.swift"]},
