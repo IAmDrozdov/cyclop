@@ -369,9 +369,9 @@ enum Demo {
 
         func downloadModels(progress: @escaping @Sendable (Double) -> Void) async throws {}
 
-        func words(in audio: URL, splitAtPauses: Bool) async throws -> [TimedWord] {
+        func words(in audio: URL, of speaker: TranscriptLine.Speaker) async throws -> [TimedWord] {
             guard let script = scripts[audio.deletingLastPathComponent().lastPathComponent] else { return [] }
-            return script.lines.filter { ($0.voice == nil) != splitAtPauses }.flatMap(Self.words)
+            return script.lines.filter { ($0.voice == nil) == (speaker == .me) }.flatMap(Self.words)
         }
 
         func voiceTurns(in audio: URL) async throws -> [VoiceTurn] {

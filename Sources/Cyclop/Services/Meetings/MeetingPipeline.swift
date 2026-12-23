@@ -37,9 +37,9 @@ struct MeetingPipeline: Sendable {
         }
         defer { cleaned?.remove() }
 
-        let mic = try await words(in: micIn, splitAtPauses: false)
+        let mic = try await words(in: micIn, of: .me)
         try Task.checkCancellation()
-        let system = try await words(in: systemIn, splitAtPauses: true)
+        let system = try await words(in: systemIn, of: .other)
         try Task.checkCancellation()
         // Separation failing alone still leaves a transcript with the unlettered other side.
         let turns = system.isEmpty ? [] : (try? await engine.voiceTurns(in: systemIn)) ?? []
@@ -73,11 +73,11 @@ struct MeetingPipeline: Sendable {
     }
 
     /// A track with no frames is a silent side and never reaches the recogniser.
-    private func words(in url: URL, splitAtPauses: Bool) async throws -> [TimedWord] {
+    private func words(in url: URL, of speaker: TranscriptLine.Speaker) async throws -> [TimedWord] {
         guard FileManager.default.fileExists(atPath: url.path), !AudioTrack.isSilentSide(url) else {
             return []
         }
-        return try await engine.words(in: url, splitAtPauses: splitAtPauses)
+        return try await engine.words(in: url, of: speaker)
     }
 
     /// Compresses the two tracks into `audio.m4a` and only then removes them, unless `keepTracks`. A failure keeps the originals.

@@ -47,7 +47,7 @@ struct MeetingStoreTests {
             modelsReady = true
         }
 
-        func words(in audio: URL, splitAtPauses: Bool) async throws -> [TimedWord] {
+        func words(in audio: URL, of speaker: TranscriptLine.Speaker) async throws -> [TimedWord] {
             heard.append(audio)
             if failures > 0 {
                 failures -= 1

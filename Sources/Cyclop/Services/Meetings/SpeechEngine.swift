@@ -9,8 +9,8 @@ protocol SpeechEngine: Sendable {
     var modelsReady: Bool { get }
     /// The only place that fetches models; processing a meeting never calls it.
     func downloadModels(progress: @escaping @Sendable (Double) -> Void) async throws
-    /// Recognises one track's file, language detected by the model; `splitAtPauses` recognises each stretch between pauses on its own.
-    func words(in audio: URL, splitAtPauses: Bool) async throws -> [TimedWord]
+    /// Recognises one track's file: the owner's or the other side's. The model detects the language.
+    func words(in audio: URL, of speaker: TranscriptLine.Speaker) async throws -> [TimedWord]
     /// Which remote voice spoke when, on the same file the recogniser read.
     func voiceTurns(in audio: URL) async throws -> [VoiceTurn]
 }
