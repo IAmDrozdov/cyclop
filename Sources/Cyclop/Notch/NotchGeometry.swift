@@ -141,7 +141,8 @@ struct NotchGeometry {
         let screens = NSScreen.screens.filter { !$0.isMirroring }
         let fullSize = drawsFullSizeNotch
         guard showsOnAllDisplays else {
-            let primary = screens.first { $0.safeAreaInsets.top > 0 } ?? NSScreen.main ?? screens.first
+            // `screens.first` is the display with the menu bar; `NSScreen.main` is the one with keyboard focus.
+            let primary = screens.first { $0.safeAreaInsets.top > 0 } ?? screens.first
             return primary.map { [current(on: $0, drawsFullSize: fullSize)] } ?? []
         }
         return screens.map { current(on: $0, drawsFullSize: fullSize) }
