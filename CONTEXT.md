@@ -252,6 +252,36 @@ The tab that cannot be hidden.
 Settings has two pages behind a switch at the top: Cyclop, for the app's own settings (General, Show in Panel, Displays, Configuration, Quit), and Tabs, for what belongs to one tab (Screenshots, Snippets, Agents). The page is not saved: Settings starts on Cyclop after launch and otherwise shows the page last chosen.
 _Avoid_: section (that belongs to Hide Contents), tab (the page switch is not a tab)
 
+### The trackpad
+
+**Trackpad** «Трекпад»:
+The tab that gives the trackpad's four sides and four corners something to do. A click on its picture of the trackpad picks the side or corner to set. The picture is to scale: a strip is as wide as the edge, and its marks are as far apart as the ticks of a slide.
+_Avoid_: touchpad, «тачпад» (as its name)
+
+**Edges and corners** (Edges and Corners «Края и углы»):
+What the Trackpad tab makes of the trackpad's rim: four sides that work as sliders and four corners that work as buttons. They are the tab's background work: they go on with the panel collapsed, and hiding the tab or its own switch stops them.
+_Avoid_: hot corners (macOS's own, moved into with the pointer), gestures (macOS's own)
+
+**Edge** «край»:
+One side of the trackpad with the thing a slide along it changes: volume, display brightness, keyboard light, tracks, or nothing. In the reel this came from it is «грань».
+_Avoid_: side, border, zone
+
+**Slide**:
+One finger moving along an edge, from a touch that began at that edge until it lifts. The pointer stays where it was.
+_Avoid_: swipe, drag, scroll
+
+**Corner tap**:
+Two quick touches of one corner without pressing: mute, lock the screen, Mission Control, or nothing.
+_Avoid_: click (that is a press)
+
+**Haptic strength** «Сила отклика»:
+How hard the trackpad ticks under the finger at each step of a slide, at a skipped track and after a corner tap. At zero it does not tick.
+_Avoid_: vibration, haptic steps
+
+**Notice**:
+The strip that comes out from under the notch for a moment to show what a slide or a corner tap has changed. It takes no clicks, and it is not the panel.
+_Avoid_: HUD, notification (that belongs to reminders), popup
+
 ### Across tabs
 
 **Hide Contents** «Скрывать содержимое»:

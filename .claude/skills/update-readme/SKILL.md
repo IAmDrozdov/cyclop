@@ -39,7 +39,7 @@ with the reason.
 
 ## 3. Pictures
 
-`.claude/skills/update-readme/shoot.sh [scene ...]` (no scene shoots all ten) builds the demo
+`.claude/skills/update-readme/shoot.sh [scene ...]` (no scene shoots them all) builds the demo
 bundle, starts it once per scene on a throwaway folder, crops the panel body out of its own window
 and writes `.local/readme/shots/<scene>.png`. It quits the app and deletes the folder and the
 `com.cyclop.app.demo` preferences on success, failure and Ctrl-C. A missing Screen Recording

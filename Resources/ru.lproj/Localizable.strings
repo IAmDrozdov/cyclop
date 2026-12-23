@@ -12,6 +12,7 @@
 "Currency" = "Валюта";
 "Layout" = "Раскладка";
 "To-Do" = "Дела";
+"Trackpad" = "Трекпад";
 "Settings" = "Настройки";
 
 /* Меню-бар */
@@ -51,6 +52,41 @@
 "Cyclop" = "Cyclop";
 "Tabs" = "Вкладки";
 "Quit Cyclop" = "Выйти из Cyclop";
+
+/* Трекпад: края и углы */
+"Edges and Corners" = "Края и углы";
+"No trackpad answered" = "Трекпад не отвечает";
+"Edge Width" = "Ширина края";
+"Sensitivity" = "Чувствительность";
+"Haptic Strength" = "Сила отклика";
+"Off" = "Выкл.";
+"%@ mm" = "%@ мм";
+"strip along the edge" = "полоса вдоль края";
+"from nothing to full" = "от нуля до максимума";
+"strength of a tick" = "сила щелчка";
+"Slide one finger along an edge, starting at the edge itself. Tap a corner twice without pressing. The pointer stays where it was." = "Ведите одним пальцем вдоль края, начиная у самого края. По углу коснитесь дважды, не нажимая. Курсор остаётся на месте.";
+"Left Edge" = "Левый край";
+"Right Edge" = "Правый край";
+"Top Edge" = "Верхний край";
+"Bottom Edge" = "Нижний край";
+"Top Left Corner" = "Левый верхний угол";
+"Top Right Corner" = "Правый верхний угол";
+"Bottom Left Corner" = "Левый нижний угол";
+"Bottom Right Corner" = "Правый нижний угол";
+"Nothing" = "Ничего";
+"Volume" = "Громкость";
+"Display Brightness" = "Яркость экрана";
+"Keyboard Light" = "Подсветка клавиш";
+"Tracks" = "Треки";
+"Mute" = "Выключить звук";
+"Lock Screen" = "Заблокировать экран";
+"Mission Control" = "Mission Control";
+"Next Track" = "Следующий трек";
+"Previous Track" = "Предыдущий трек";
+"Sound Off" = "Звук выключен";
+"Sound On" = "Звук включён";
+"Nothing to skip" = "Нечего переключать";
+"Cannot be changed here" = "Здесь не регулируется";
 
 /* Полка */
 "Selected: %d" = "Выбрано: %d";

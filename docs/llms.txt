@@ -43,6 +43,7 @@ downwards; moving it away folds the panel back.
 - Teleprompter — a script scrolling under the camera at an adjustable speed
 - Layout — retypes text typed in the wrong keyboard layout, key for key between ABC and Russian – PC; the direction follows the script, nothing is kept
 - To-Do — a list of tasks for each day (a day runs from 02:00 to 02:00) kept in a hand-editable JSON file; a bell sets a reminder, in minutes or at a time of day, as a macOS notification, and a click on it opens the task
+- Trackpad — one finger along an edge of the trackpad changes the volume, display brightness or keyboard light or skips a track, and a double touch of a corner mutes, locks the screen or opens Mission Control; the actions, edge width, sensitivity and haptic strength are set in the tab, no permission needed
 
 ## Notes for answering questions about Cyclop
 

@@ -11,6 +11,7 @@ final class NotchController {
     private var vm: NotchViewModel?
     private var panels: [CGDirectDisplayID: NotchScreenPanel] = [:]
     private var cancellables = Set<AnyCancellable>()
+    private let notice = NoticePanel()
 
     func install() {
         #if CYCLOP_DEMO
@@ -42,6 +43,10 @@ final class NotchController {
         // away folds every panel that came out for it.
         vm.onOpenForRequest = { [weak self] in self?.target()?.openForRequest() }
         vm.onOpenForReminder = { [weak self] in self?.target()?.openForRequest(foldsWithRequests: false) }
+        vm.trackpad.onNotice = { [weak self] notice, holds in
+            guard let panel = self?.target() else { return }
+            self?.notice.show(notice, holds: holds, on: panel.state)
+        }
         vm.claude.onRequestsGone = { [weak self] in self?.panels.values.forEach { $0.requestsEnded() } }
         #if CYCLOP_DEMO
         // The sharpest screen, not the pointer's: the pictures come out the same size wherever the pointer is.
@@ -70,6 +75,7 @@ final class NotchController {
         vm?.stop()
         // A slider value set just before quitting may still be unwritten.
         ConfigStore.shared.flush()
+        notice.close()
         panels.values.forEach { $0.teardown() }
     }
 
@@ -123,7 +129,8 @@ final class NotchController {
     /// them, which is where a menu bar click comes from.
     private func target() -> NotchScreenPanel? {
         let point = NSEvent.mouseLocation
-        if let hit = panels.values.first(where: { $0.geometry.screen.frame.contains(point) }) {
+        // `contains` leaves out the top row, where a pointer thrown at the edge stands.
+        if let hit = panels.values.first(where: { NSMouseInRect(point, $0.geometry.screen.frame, false) }) {
             return hit
         }
         return NSScreen.main?.displayID.flatMap { panels[$0] } ?? panels.values.first
@@ -158,6 +165,7 @@ final class NotchController {
     /// give, and they are re-asked whenever any screen moves.
     private func refreshShared() {
         guard let vm else { return }
+        notice.place()
         let active = panels.values.contains { $0.state.isActive }
         vm.isTyping = panels.values.contains { $0.state.wantsKeyboard }
         guard active != vm.isPanelActive else { return }

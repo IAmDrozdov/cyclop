@@ -105,6 +105,31 @@ final class ConfigStore: ObservableObject {
         }
     }
 
+    /// The trackpad's edges and corners, as the raw values of `EdgeAction` and `CornerAction`.
+    /// One this build does not know reads as the default.
+    struct Trackpad: Codable, Equatable {
+        var enabled = true
+        var edges: [String: String] = [:]
+        var corners: [String: String] = [:]
+        var stripWidth: Double = 8
+        var sensitivity: Double = 1
+        var hapticStrength: Double = 0.5
+
+        init() {}
+
+        /// Same reason as `File.init(from:)`: a hand edit may keep one key.
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            let d = Trackpad()
+            enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? d.enabled
+            edges = try c.decodeIfPresent([String: String].self, forKey: .edges) ?? d.edges
+            corners = try c.decodeIfPresent([String: String].self, forKey: .corners) ?? d.corners
+            stripWidth = try c.decodeIfPresent(Double.self, forKey: .stripWidth) ?? d.stripWidth
+            sensitivity = try c.decodeIfPresent(Double.self, forKey: .sensitivity) ?? d.sensitivity
+            hapticStrength = try c.decodeIfPresent(Double.self, forKey: .hapticStrength) ?? d.hapticStrength
+        }
+    }
+
     private struct File: Codable, Equatable {
         var showOnAllDisplays = true
         var saveClipboardImages = true
@@ -118,6 +143,7 @@ final class ConfigStore: ObservableObject {
         var rails = Rails()
         var railIconSize: Double = 24
         var planApproval = PlanApproval()
+        var trackpad = Trackpad()
 
         init() {}
 
@@ -141,6 +167,7 @@ final class ConfigStore: ObservableObject {
             rails = try c.decodeIfPresent(Rails.self, forKey: .rails) ?? d.rails
             railIconSize = try c.decodeIfPresent(Double.self, forKey: .railIconSize) ?? d.railIconSize
             planApproval = try c.decodeIfPresent(PlanApproval.self, forKey: .planApproval) ?? d.planApproval
+            trackpad = try c.decodeIfPresent(Trackpad.self, forKey: .trackpad) ?? d.trackpad
         }
     }
 
@@ -278,6 +305,12 @@ final class ConfigStore: ObservableObject {
     var planApproval: PlanApproval {
         get { value.planApproval }
         set { value.planApproval = newValue; persist() }
+    }
+
+    /// The Trackpad tab. Two of its values are sliders, so it is written by `flush()`.
+    var trackpad: Trackpad {
+        get { value.trackpad }
+        set { value.trackpad = newValue; isDirty = true }
     }
 
     // MARK: - Migration

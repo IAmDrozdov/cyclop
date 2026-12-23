@@ -6,9 +6,9 @@ The MacBook notch as a working tool. Cyclop is invisible at rest; bring the
 pointer to the notch and it unfolds into a panel of tabs: your agent sessions
 (Claude Code, and Codex in bb) and Claude's requests, a shelf for files, clipboard history, snippets,
 offline translation, a keep-awake timer, currency, a teleprompter, meeting
-transcripts, a fix for text typed in the wrong keyboard layout and a to-do list
-for each day with reminders. A native
-SwiftUI/AppKit app for macOS 15 and newer.
+transcripts, a fix for text typed in the wrong keyboard layout, a to-do list
+for each day with reminders, and trackpad edges that work as sliders for volume
+and brightness. A native SwiftUI/AppKit app for macOS 15 and newer.
 
 [![build](https://github.com/akalikbergenov/cyclop/actions/workflows/build.yml/badge.svg)](https://github.com/akalikbergenov/cyclop/actions/workflows/build.yml)
 [![Buy Me a Coffee](https://img.shields.io/badge/buy%20me%20a%20coffee-%E2%98%95-FFDD00?style=flat-square&labelColor=000000)](https://buymeacoffee.com/akalikbergenov)
@@ -62,7 +62,7 @@ and lands here too; one copied on an iPhone arrives through Universal Clipboard
 
 ### Clipboard
 
-<img src="docs/images/readme/clipboard.png" alt="The Clipboard tab listing recent copies: a PDF file, a link, a sentence, a git command and a colour code" width="644">
+<img src="docs/images/readme/clipboard.png" alt="The Clipboard tab listing recent copies: a PDF file, a link, a sentence, a git command, a colour code and a delivery notice" width="644">
 
 The last 40 copies, text and files. A click puts an entry back on the clipboard
 and moves it to the top. Copies that password managers mark as concealed never
@@ -163,6 +163,24 @@ the panel on that task's day. Marking a task done or deleting it cancels its rem
 reminder, and switching it on brings back those still to come. The tasks are in
 `todo.json`, which can be edited by hand.
 
+### Trackpad
+
+<img src="docs/images/readme/trackpad.png" alt="The Trackpad tab: a picture of the trackpad with a strip along each side and a button in each corner, the list of actions for the right edge with Volume chosen, and sliders for edge width, sensitivity and haptic strength" width="644">
+
+The trackpad's edges work as sliders. One finger along the right edge changes the
+volume, along the left one the display brightness, along the top one the keyboard
+light; a slide along the bottom edge skips a track. Two quick touches of a corner,
+without pressing, open Mission Control (top left) or mute the sound (top right). A
+click on the picture picks a side or a corner, and the list beside it gives it
+another action or none; a corner can also lock the screen. The pointer stays where
+it was, the trackpad ticks at each step, and a strip under the notch shows the
+level.
+
+The picture is drawn to scale, and **Edge Width**, **Sensitivity** and **Haptic
+Strength** show on it what they change. The edges work in every app with the panel
+closed and are on from the start; **Edges and Corners** switches them off, and so
+does switching the tab off.
+
 ## Permissions
 
 Nothing is asked at launch; each request comes with the first press of the
@@ -181,8 +199,9 @@ button that needs it.
   Documents or the Desktop may make macOS ask when the shelf opens. Refused, the
   card stays without a preview.
 
-The pointer is read through `NSEvent.mouseLocation` and the clipboard through the
-public `NSPasteboard`; neither needs a permission. **Connect to Claude** adds one
+The pointer is read through `NSEvent.mouseLocation`, the clipboard through the
+public `NSPasteboard` and the fingers on the trackpad through macOS's private
+`MultitouchSupport`; none of them needs a permission. **Connect to Claude** adds one
 entry to Claude Code's settings file and keeps a copy of the file first;
 **Disconnect from Claude** removes it ([ADR 0004](docs/adr/0004-claude-requests-are-answered-through-a-hook.md)).
 
@@ -196,7 +215,8 @@ Code's session files, asks a running bb for its threads through bb's command
 line, which talks only to bb on this Mac, and answers requests through a local
 socket; only when you
 approve a plan into a new session does Cyclop start `claude` itself, which
-spends your Claude tokens like any session.
+spends your Claude tokens like any session. The Trackpad tab reads where the
+fingers are and keeps none of it.
 
 What Cyclop keeps is in `~/Library/Application Support/Cyclop/` (`config.json`,
 `snippets.json`, `todo.json`, `teleprompter.txt`, the `Meetings/` folder, the last five copies

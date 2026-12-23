@@ -13,6 +13,7 @@
 "Currency" = "Currency";
 "Layout" = "Layout";
 "To-Do" = "To-Do";
+"Trackpad" = "Trackpad";
 "Settings" = "Settings";
 
 /* Menu bar */
@@ -52,6 +53,41 @@
 "Cyclop" = "Cyclop";
 "Tabs" = "Tabs";
 "Quit Cyclop" = "Quit Cyclop";
+
+/* Trackpad: edges and corners */
+"Edges and Corners" = "Edges and Corners";
+"No trackpad answered" = "No trackpad answered";
+"Edge Width" = "Edge Width";
+"Sensitivity" = "Sensitivity";
+"Haptic Strength" = "Haptic Strength";
+"Off" = "Off";
+"%@ mm" = "%@ mm";
+"strip along the edge" = "strip along the edge";
+"from nothing to full" = "from nothing to full";
+"strength of a tick" = "strength of a tick";
+"Slide one finger along an edge, starting at the edge itself. Tap a corner twice without pressing. The pointer stays where it was." = "Slide one finger along an edge, starting at the edge itself. Tap a corner twice without pressing. The pointer stays where it was.";
+"Left Edge" = "Left Edge";
+"Right Edge" = "Right Edge";
+"Top Edge" = "Top Edge";
+"Bottom Edge" = "Bottom Edge";
+"Top Left Corner" = "Top Left Corner";
+"Top Right Corner" = "Top Right Corner";
+"Bottom Left Corner" = "Bottom Left Corner";
+"Bottom Right Corner" = "Bottom Right Corner";
+"Nothing" = "Nothing";
+"Volume" = "Volume";
+"Display Brightness" = "Display Brightness";
+"Keyboard Light" = "Keyboard Light";
+"Tracks" = "Tracks";
+"Mute" = "Mute";
+"Lock Screen" = "Lock Screen";
+"Mission Control" = "Mission Control";
+"Next Track" = "Next Track";
+"Previous Track" = "Previous Track";
+"Sound Off" = "Sound Off";
+"Sound On" = "Sound On";
+"Nothing to skip" = "Nothing to skip";
+"Cannot be changed here" = "Cannot be changed here";
 
 /* Shelf */
 "Selected: %d" = "Selected: %d";

@@ -292,6 +292,46 @@ does not mark its parameter `@Sendable`, and they are safe without the mark
 only because the dispatch source is created on the main queue. Moving it to
 another queue crashes at the first change in the folder.
 
+**Trackpad edges.** This is the Trackpad tab's background work. A slide along a side of the trackpad changes a level, a
+double tap in a corner runs a command. AppKit only gives touches to the window
+under the pointer, so the fingers are read from the private `MultitouchSupport`
+framework, which reports them system-wide and asks for no permission. An event tap
+could swallow the pointer's movement and would need Accessibility, which Cyclop never
+asks for. Instead the pointer is detached from the trackpad for the length of a slide
+and put back where it was when the finger landed (`PointerHold`).
+
+`EdgeRecognizer` is a pure state machine that works in millimetres, so a strip is
+equally wide on all four sides and on any trackpad. A touch counts only if it landed
+in a strip, alone, with no button pressed and no key typed in the last 0.4 s. Its first
+3 mm decide: at least twice as far along the edge as across it is a slide, anything
+else is pointing and is left alone until every finger is up. A second finger ends a
+slide, so scrolling and system gestures never meet it. The cost is that
+pointing along an edge from right at it is taken for a slide: up or down at the sides,
+sideways at the top and bottom, where 23 mm along the bottom edge skip a track. Edge
+Width in the tab is the trade.
+
+Recognition runs on the framework's own thread, and the main thread hears only about
+events. Writes go through a queue that keeps just the newest: a slide makes over a
+hundred a second, and a Bluetooth output is slower than that. Every private symbol
+is looked up at run time, so a macOS that drops one loses that action and nothing
+else. The reader starts over after a wake, because macOS can replace the trackpad's
+device across a sleep, and when IOKit reports a trackpad connected: a Mac kept awake
+with the lid closed never wakes, and its external trackpad comes and goes. Displays that macOS itself cannot dim are not dimmed: the
+slide falls back to the built-in one.
+
+The ticks go to the trackpad's actuator directly (`TrackpadHaptics`), because the public
+`NSHapticFeedbackManager` has no strength: on macOS 27 all three of its patterns send the
+same signal. One of the ticks built into the trackpad is played with a multiplier, and
+macOS keeps the result within its own limits. The actuator is let go after a wake, for the
+same reason the reader starts over, and the public call is the fallback.
+
+In the tab the action is picked by a click on a picture of the trackpad and not from a
+menu, which would open in a window of its own, and a pointer leaving the panel for it
+would close the panel. The picture is drawn to the scale of the trackpad last touched, from
+the numbers the gestures use: strip width in millimetres, marks as far apart as the ticks
+and as long as they are strong. With the pointer on a slider, what it changes turns blue
+and its value stands in the middle; for sensitivity that is the travel from nothing to full.
+
 **Staying awake.** The Caffeine tab does two different things. A caffeine
 session takes a public IOKit assertion against idle system sleep, which dies with
 the process; the display is deliberately not held. Lid-closed mode sets a bit
@@ -508,4 +548,4 @@ while screenshot saving is off — it used to be encoded to PNG in full and thro
 away. Every timer carries a tolerance so the system can coalesce wake-ups. And
 no leaks: `leaks` against the live process finds zero.
 
-**The demo build.** The README pictures are taken from `./Scripts/bundle.sh demo`, a separate bundle, `build/Cyclop Demo.app` with the bundle id `com.cyclop.app.demo`, compiled with `-DCYCLOP_DEMO`. Everything demo-specific sits under `#if CYCLOP_DEMO`, so a release binary does not contain it, and its own bundle id gives it its own preferences domain without touching the stores that read `UserDefaults`. It refuses to start under another bundle id, without `CYCLOP_DEMO_DIR` holding the `.cyclop-demo` mark the shooter leaves, and without `CYCLOP_CLAUDE_SETTINGS` inside that folder, rather than fall back to the real folders. `Demo.swift` seeds the folder the way the app writes it: the config, snippets, teleprompter script and shelf through the stores' own writers, the meetings through Start and Stop Recording on a clock it sets, with silent tracks and a speech engine that returns a script, then the store's own processing; the Claude session files in the format Claude Code writes, and the connection through Connect to Claude on the throwaway settings file. Nothing it does reaches the network or the owner's folders: currency answers come from a table, translation from a fixed pair, the power port, the reminder port and the clipboard poll are stand-ins (the To-Do file is written by hand, with days counted from the real clock and one reminder still to come, and the demo never asks macOS for notifications). The panel opens on `CYCLOP_DEMO_TAB` the way a Claude request opens it and stays open whatever the pointer does; when the content has settled the app writes `ready.json` with its window number and the body's rect, which `.claude/skills/update-readme/shoot.sh` crops from a `screencapture -l` of that window. The request picture goes through the real relay (`--claude-relay`) to the demo socket. CI builds the demo bundle too and checks that the release binary holds none of it.
+**The demo build.** The README pictures are taken from `./Scripts/bundle.sh demo`, a separate bundle, `build/Cyclop Demo.app` with the bundle id `com.cyclop.app.demo`, compiled with `-DCYCLOP_DEMO`. Everything demo-specific sits under `#if CYCLOP_DEMO`, so a release binary does not contain it, and its own bundle id gives it its own preferences domain without touching the stores that read `UserDefaults`. It refuses to start under another bundle id, without `CYCLOP_DEMO_DIR` holding the `.cyclop-demo` mark the shooter leaves, and without `CYCLOP_CLAUDE_SETTINGS` inside that folder, rather than fall back to the real folders. `Demo.swift` seeds the folder the way the app writes it: the config, snippets, teleprompter script and shelf through the stores' own writers, the meetings through Start and Stop Recording on a clock it sets, with silent tracks and a speech engine that returns a script, then the store's own processing; the Claude session files in the format Claude Code writes, and the connection through Connect to Claude on the throwaway settings file. Nothing it does reaches the network or the owner's folders: currency answers come from a table, translation from a fixed pair, the power port, the reminder port and the clipboard poll are stand-ins, the trackpad is not read (the To-Do file is written by hand, with days counted from the real clock and one reminder still to come, and the demo never asks macOS for notifications). The panel opens on `CYCLOP_DEMO_TAB` the way a Claude request opens it and stays open whatever the pointer does; when the content has settled the app writes `ready.json` with its window number and the body's rect, which `.claude/skills/update-readme/shoot.sh` crops from a `screencapture -l` of that window. The request picture goes through the real relay (`--claude-relay`) to the demo socket. CI builds the demo bundle too and checks that the release binary holds none of it.

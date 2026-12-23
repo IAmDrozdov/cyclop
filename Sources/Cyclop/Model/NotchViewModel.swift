@@ -4,7 +4,7 @@ import Combine
 @MainActor
 final class NotchViewModel: ObservableObject {
     enum Tab: String, CaseIterable, Identifiable {
-        case claude, shelf, clipboard, snippets, translate, caffeine, currency, teleprompter, meetings, keyboardLayout, todo, settings
+        case claude, shelf, clipboard, snippets, translate, caffeine, currency, teleprompter, meetings, keyboardLayout, todo, trackpad, settings
         var id: String { rawValue }
 
         var symbol: String {
@@ -20,6 +20,7 @@ final class NotchViewModel: ObservableObject {
             case .meetings: return "waveform"
             case .keyboardLayout: return "keyboard"
             case .todo: return "checklist"
+            case .trackpad: return "rectangle.and.hand.point.up.left.fill"
             case .settings: return "gearshape.fill"
             }
         }
@@ -37,6 +38,7 @@ final class NotchViewModel: ObservableObject {
             case .meetings: return localized("Meetings")
             case .keyboardLayout: return localized("Layout")
             case .todo: return localized("To-Do")
+            case .trackpad: return localized("Trackpad")
             case .settings: return localized("Settings")
             }
         }
@@ -55,7 +57,8 @@ final class NotchViewModel: ObservableObject {
         /// privacy switches — where a long list of switches in 208 pt is a
         /// list of three and a scroll, and settings is the one tab somebody
         /// opens specifically to go through the whole of it.
-        var wantsTallBody: Bool { self == .claude || self == .teleprompter || self == .settings }
+        /// The trackpad has its picture above its sliders.
+        var wantsTallBody: Bool { self == .claude || self == .teleprompter || self == .trackpad || self == .settings }
 
         /// Every tab can be taken off the rail except the one the switches
         /// live on: with Settings gone there would be no way back.
@@ -67,7 +70,7 @@ final class NotchViewModel: ObservableObject {
         /// Settings last: it is not something to hover past on the way to a
         /// tab people actually rest on. Holding an icon moves it (`rails`).
         static let defaultRails = RailOrder(
-            left: [.claude, .shelf, .clipboard, .snippets, .translate, .caffeine],
+            left: [.claude, .shelf, .clipboard, .snippets, .translate, .caffeine, .trackpad],
             right: [.currency, .teleprompter, .meetings, .keyboardLayout, .todo, .settings]
         )
     }
@@ -186,6 +189,11 @@ final class NotchViewModel: ObservableObject {
             // Reminders still to come go back to the system, at launch and when the tab comes back.
             todo.setCoversText(privacy.covers(.todo))
             todo.resumeReminders()
+        case .trackpad:
+            // The demo leaves the real trackpad, volume and brightness alone.
+            #if !CYCLOP_DEMO
+            trackpad.start()
+            #endif
         case .snippets, .translate, .teleprompter, .keyboardLayout, .settings:
             break
         }
@@ -199,6 +207,7 @@ final class NotchViewModel: ObservableObject {
         case .caffeine: caffeine.endBackground()
         case .meetings: meetings.stop()
         case .claude: claude.endBackground()
+        case .trackpad: trackpad.stop()
         // Nothing: this also runs for every tab on quit, and reminders stay in the system then.
         case .snippets, .translate, .teleprompter, .keyboardLayout, .todo, .settings: break
         }
@@ -374,6 +383,10 @@ final class NotchViewModel: ObservableObject {
     let meetings: MeetingStore
     let claude: ClaudeStore
     let todo: TodoStore
+    let trackpad = TrackpadStore(
+        settings: TrackpadSettings(ConfigStore.shared.trackpad),
+        onChange: { ConfigStore.shared.trackpad = $0.config }
+    )
     /// Shared by every pane that shows something worth not showing.
     let privacy = PrivacyMode()
 

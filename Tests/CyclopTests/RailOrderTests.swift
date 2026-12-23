@@ -45,7 +45,7 @@ struct RailOrderTests {
     @Test func withNoSavedOrderTheRightRailEndsTodoThenSettings() {
         let order = RailOrder.normalized(left: [], right: [])
         #expect(order.right.suffix(2) == [.todo, .settings])
-        #expect(order.left == [.claude, .shelf, .clipboard, .snippets, .translate, .caffeine])
+        #expect(order.left == [.claude, .shelf, .clipboard, .snippets, .translate, .caffeine, .trackpad])
     }
 
     @Test func everyTabEndsUpOnExactlyOneRail() {
@@ -57,15 +57,15 @@ struct RailOrderTests {
 
     @Test func movingUpAndDownWithinARail() {
         let up = Self.defaults.moving(.translate, toRight: false, before: .shelf)
-        #expect(up.left == [.claude, .translate, .shelf, .clipboard, .snippets, .caffeine])
+        #expect(up.left == [.claude, .translate, .shelf, .clipboard, .snippets, .caffeine, .trackpad])
         let down = Self.defaults.moving(.claude, toRight: false, before: .translate)
-        #expect(down.left == [.shelf, .clipboard, .snippets, .claude, .translate, .caffeine])
+        #expect(down.left == [.shelf, .clipboard, .snippets, .claude, .translate, .caffeine, .trackpad])
         #expect(up.right == Self.defaults.right)
     }
 
     @Test func movingToTheOtherRail() {
         let order = Self.defaults.moving(.caffeine, toRight: true, before: .settings)
-        #expect(order.left == [.claude, .shelf, .clipboard, .snippets, .translate])
+        #expect(order.left == [.claude, .shelf, .clipboard, .snippets, .translate, .trackpad])
         #expect(order.right == [.currency, .teleprompter, .meetings, .keyboardLayout, .todo, .caffeine, .settings])
     }
 
@@ -78,7 +78,7 @@ struct RailOrderTests {
     @Test func aHiddenNeighbourKeepsItsPlace() {
         // «Буфер» скрыт: видимый сосед сверху — «Полка», вставка идёт перед ней, скрытая вкладка не двигается.
         let order = Self.defaults.moving(.snippets, toRight: false, before: .shelf)
-        #expect(order.left == [.claude, .snippets, .shelf, .clipboard, .translate, .caffeine])
+        #expect(order.left == [.claude, .snippets, .shelf, .clipboard, .translate, .caffeine, .trackpad])
     }
 
     @Test func movingToTheSamePlaceChangesNothing() {

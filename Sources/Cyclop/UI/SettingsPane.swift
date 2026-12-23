@@ -442,21 +442,7 @@ struct SettingsPane: View {
     }
 
     private func toggleRow(symbol: String, title: String, isOn: Binding<Bool>) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: symbol)
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(Theme.secondary)
-                .frame(width: 16)
-            Text(title)
-                .font(.system(size: 11.5, weight: .medium))
-                .foregroundStyle(.white)
-            Spacer(minLength: 8)
-            Toggle("", isOn: isOn)
-                .toggleStyle(NotchToggleStyle())
-                .labelsHidden()
-        }
-        .padding(.horizontal, 8)
-        .frame(height: 26)
+        SettingsToggle(symbol: symbol, title: title, isOn: isOn)
     }
 
     /// Sliders rather than a switch: how deep and how long is found by moving
@@ -577,5 +563,30 @@ struct SettingsPane: View {
         .buttonStyle(.plain)
         .disabled(disabled)
         .opacity(disabled ? 0.4 : 1)
+    }
+}
+
+/// A row with a switch, the same in Settings and in the Trackpad tab.
+struct SettingsToggle: View {
+    let symbol: String
+    let title: String
+    @Binding var isOn: Bool
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: symbol)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(Theme.secondary)
+                .frame(width: 16)
+            Text(title)
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundStyle(.white)
+            Spacer(minLength: 8)
+            Toggle("", isOn: $isOn)
+                .toggleStyle(NotchToggleStyle())
+                .labelsHidden()
+        }
+        .padding(.horizontal, 8)
+        .frame(height: 26)
     }
 }

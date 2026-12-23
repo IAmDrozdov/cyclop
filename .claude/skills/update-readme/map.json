@@ -27,6 +27,7 @@
     {"heading": "Meetings", "heading_ru": "Встречи", "paths": ["{svc}/Meetings/", "{ui}/MeetingsPane.swift", "Scripts/build-localvqe.sh"]},
     {"heading": "Layout", "heading_ru": "Раскладка", "paths": ["{svc}/KeyboardLayout.swift", "{ui}/KeyboardLayoutPane.swift"]},
     {"heading": "To-Do", "heading_ru": "Дела", "paths": ["{svc}/TodoStore.swift", "{svc}/ReminderPort.swift", "{ui}/TodoPane.swift", "Sources/Cyclop/App/ReminderCenter.swift"]},
+    {"heading": "Trackpad", "heading_ru": "Трекпад", "paths": ["{svc}/Trackpad/", "{ui}/TrackpadPane.swift", "{ui}/TrackpadPicture.swift", "{src}/Notch/NoticePanel.swift"]},
     {"heading": "Permissions", "heading_ru": "Разрешения", "paths": ["Scripts/bundle.sh", "Resources/Cyclop.entitlements", "SECURITY.md", "{svc}/Claude/ClaudeOpener.swift", "{svc}/Claude/ClaudeSettingsEdit.swift", "{svc}/Claude/ClaudeSettingsFile.swift", "{svc}/Meetings/MeetingRecorder.swift", "{svc}/Meetings/MeetingStore.swift", "{svc}/ShelfStore.swift"]},
     {"heading": "What stays on this Mac", "heading_ru": "Что остаётся на этом Mac", "paths": ["{svc}/Support.swift", "{svc}/ConfigStore.swift", "{svc}/ScreenshotVault.swift", "{svc}/CurrencyStore.swift", "{svc}/Meetings/ParakeetEngine.swift", "{svc}/Meetings/SpeechModels.swift", "{svc}/Claude/ClaudeListener.swift", "SECURITY.md"]},
     {"heading": "Install", "heading_ru": "Установка", "paths": [".github/workflows/release.yml", "Scripts/notarize.sh"]},
@@ -49,6 +50,7 @@
     {"file": "teleprompter.png", "kind": "tall", "scene": "teleprompter", "paths": ["{ui}/TeleprompterPane.swift", "{svc}/TeleprompterStore.swift"]},
     {"file": "meetings.png", "kind": "short", "scene": "meetings", "paths": ["{ui}/MeetingsPane.swift", "{svc}/Meetings/"]},
     {"file": "layout.png", "kind": "short", "scene": "layout", "paths": ["{ui}/KeyboardLayoutPane.swift", "{svc}/KeyboardLayout.swift"]},
-    {"file": "todo.png", "kind": "short", "scene": "todo", "paths": ["{ui}/TodoPane.swift", "{svc}/TodoStore.swift"]}
+    {"file": "todo.png", "kind": "short", "scene": "todo", "paths": ["{ui}/TodoPane.swift", "{svc}/TodoStore.swift"]},
+    {"file": "trackpad.png", "kind": "tall", "scene": "trackpad", "paths": ["{ui}/TrackpadPane.swift", "{ui}/TrackpadPicture.swift", "{svc}/Trackpad/TrackpadStore.swift"]}
   ]
 }
