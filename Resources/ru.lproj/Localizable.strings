@@ -13,6 +13,7 @@
 "Layout" = "Раскладка";
 "To-Do" = "Дела";
 "Trackpad" = "Трекпад";
+"Dota 2" = "Dota 2";
 "Settings" = "Настройки";
 
 /* Меню-бар */
@@ -311,3 +312,40 @@
 "claude exited with status %d" = "claude завершился со статусом %d";
 "Keep original tracks" = "Хранить исходные дорожки";
 "Saves mic.caf and system.caf next to audio.m4a, about 1 GB per hour" = "Сохраняет mic.caf и system.caf рядом с audio.m4a, около 1 ГБ в час";
+
+/* Dota */
+"Find Match" = "Найти матч";
+"Keep Dota on screen: on a hidden desktop the match will be missed. Leave the mouse alone for the first few seconds." = "Держите Dota на экране: на скрытом рабочем столе матч будет пропущен. Первые секунды не трогайте мышь.";
+"Connecting to the service…" = "Связываюсь с сервисом…";
+"Starting the service…" = "Запускаю сервис…";
+"Opening Dota…" = "Открываю Dota…";
+"Starting the search…" = "Запускаю поиск…";
+"Searching for a match" = "Ищу матч";
+"Match found, accepting…" = "Матч найден, принимаю…";
+"Match accepted" = "Матч принят";
+"Match accepted, pick your hero" = "Матч принят, выбирайте героя";
+"Finishing…" = "Заканчиваю…";
+"Stopping the search…" = "Останавливаю поиск…";
+"Can be stopped once the search has begun" = "Остановить можно, когда поиск начнётся";
+"A found match is never declined" = "Найденный матч никогда не отклоняется";
+"Not stopped, the search goes on: %@" = "Не остановлено, поиск продолжается: %@";
+"the service did not answer" = "сервис не ответил";
+"the service's answer could not be read" = "ответ сервиса не удалось прочитать";
+"Search stopped" = "Поиск остановлен";
+"No match for too long: the search was stopped" = "Матч слишком долго не находился, поиск остановлен";
+"Dota was closed, the search is over" = "Dota закрыта, поиск закончен";
+"The service was stopped and cancelled the search" = "Сервис остановили, и он отменил поиск";
+"The search was cancelled in Dota" = "Поиск отменён в самой Dota";
+"The search was cancelled" = "Поиск отменён";
+"The search failed" = "Поиск сорвался";
+"A match was found while the service could not see Dota. Check the game" = "Матч нашёлся, пока сервис не видел Dota. Проверьте игру";
+"The service stopped and no longer watches the search. Check Dota" = "Сервис остановился и больше не следит за поиском. Проверьте Dota";
+"The service stopped answering during the search. Check Dota" = "Сервис перестал отвечать во время поиска. Проверьте Dota";
+"The rehearsal is over" = "Репетиция закончена";
+"The search is over" = "Поиск закончен";
+"The search did not start" = "Поиск не начался";
+"The dota-autoq service is not answering. Run in Terminal:" = "Сервис dota-autoq не отвечает. Выполните в Терминале:";
+"The service refused the token from its config. Restart it in Terminal:" = "Сервис не принял токен из своего config.toml. Перезапустите его в Терминале:";
+"The service has no permission: %@. Turn Python on in System Settings > Privacy & Security, then restart the service:" = "Сервису не хватает разрешений: %@. Включите Python в «Системные настройки» → «Конфиденциальность и безопасность» и перезапустите сервис:";
+"Screen Recording" = "Запись экрана и системного аудио";
+"Accessibility" = "Универсальный доступ";

@@ -332,6 +332,14 @@ the numbers the gestures use: strip width in millimetres, marks as far apart as 
 and as long as they are strong. With the pointer on a slider, what it changes turns blue
 and its value stands in the middle; for sensitivity that is the travel from nothing to full.
 
+**Dota.** The Dota 2 tab is a thin client of dota-autoq, a service of the owner's on the same Mac that watches the Dota window, clicks in it and accepts the match. Screen Recording and Accessibility belong to that service, and macOS starves ordinary apps behind a full-screen game, so nothing that has to happen in time lives in Cyclop: if it quits, the match is still accepted. `DotaClient` is the HTTP side, `DotaStore` the press, the progress and the end. The port and the token are read from the service's config at every request.
+
+The event stream is open only while a session runs, and the past is not replayed, so the store asks for the session after each connect. `URLSession` reports a connection with its first byte and not with its headers, up to 15 s late, so it asks twice: right after the request and again at the first byte. The outcome is in the session and not in the events, so the step into `idle` is another question. A dropped stream is opened again every second; at the second failure in a row launchd is asked to start the service, and after 30 s of silence the search is given up with a notification. An acceptance is told once per found match: after a requeue the next one is told again.
+
+`DotaStore.hold` is what the rest of the app reads. While a session runs (`quiet`) nothing comes out by itself: requests wait for the next opening, offers about calls and the trackpad's notice stay in. While the service is clicking (`clear`: starting the search, answering a match, stopping) the panels fold and do not open under the pointer either, because a window of Cyclop's over Dota would take the click meant for the game. That leaves no place to say that Stop did not work, so a sound says it: a banner would lie over the game too. Hiding the tab ends all of this at once, the news of an accepted match included, while the search goes on in the service.
+
+`Tests/CyclopTests/DotaServiceTests.swift` runs the store against the real service on saved frames, with input switched off, and is skipped without `CYCLOP_DOTA_REPLAY`. The frames come from `write_frames` in dota-autoq (`autoq.perception.synthetic`): main menu, queue, match found, waiting for players, in match. `CYCLOP_DOTA_QUEUE` is its `fixtures/synthetic/turbo_queue`, where Stop is tried, and `CYCLOP_DOTA_CONFIG` points at the config of a second instance (`python -m autoq --config <file> daemon`), so that the owner's one is left alone.
+
 **Staying awake.** The Caffeine tab does two different things. A caffeine
 session takes a public IOKit assertion against idle system sleep, which dies with
 the process; the display is deliberately not held. Lid-closed mode sets a bit

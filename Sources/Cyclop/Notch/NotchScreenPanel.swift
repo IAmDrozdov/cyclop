@@ -75,6 +75,11 @@ final class NotchScreenPanel {
     /// owner opened or moved on to another tab keeps obeying the pointer.
     func requestsEnded() {
         guard state.isOpen, openedForRequest else { return }
+        fold()
+    }
+
+    /// Folds whatever the pointer says, and stays folded until it comes back to the notch.
+    func fold() {
         setOpen(false)
         pointer.setInside(false)
     }
@@ -92,16 +97,14 @@ final class NotchScreenPanel {
     func activeSpaceChanged() {
         guard state.isOpen else { return }
         // What was typed is kept — only the panel closes.
-        setOpen(false)
-        pointer.setInside(false)
+        fold()
     }
 
     /// A dark display has no hover to watch, so the one timer that never
     /// otherwise stops — the pointer sampler — stops with it. The panel closes
     /// too, so waking always starts from the same, folded state.
     func screensSlept() {
-        setOpen(false)
-        pointer.setInside(false)
+        fold()
         pointer.stop()
     }
 
@@ -318,6 +321,11 @@ final class NotchScreenPanel {
     /// would be a panel stuck open on a screen nobody is looking at.
     private func setOpen(_ open: Bool) {
         guard state.isOpen != open else { return }
+        // The dota-autoq service is clicking in Dota. A pointer that stays on the notch asks again.
+        if open, vm.dota.hold == .clear {
+            pointer.setInside(false)
+            return
+        }
         // Closing ends the take, but only on the screen reading it: the pin is
         // a consequence of the script moving, so the script stops with the
         // panel it is moving on — and not with any other panel folding away.

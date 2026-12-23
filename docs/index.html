@@ -61,7 +61,8 @@
         "Meetings: offers to record a call, records it on two tracks, transcribes it on the Mac and, by a button, has Claude write a summary",
         "Layout: retypes text typed in the wrong keyboard layout, ABC and Russian – PC",
         "To-Do: a list of tasks for each day, with reminders as macOS notifications",
-        "Trackpad: edges that work as sliders for volume, brightness and keyboard light, and corners that work as buttons"
+        "Trackpad: edges that work as sliders for volume, brightness and keyboard light, and corners that work as buttons",
+        "Dota 2: a button that finds and accepts a match through dota-autoq, a separate service on the same Mac"
       ],
       "author": { "@type": "Person", "name": "Adil Kalikbergenov", "url": "https://github.com/akalikbergenov" }
     },
@@ -92,7 +93,7 @@
         {
           "@type": "Question",
           "name": "Does Cyclop send anything over the network?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No telemetry and no analytics. The only outgoing requests of its own are Currency's exchange rates, refreshed every hour while the tab is on, and, once and by a button, the speech models of Meetings. The text of a meeting goes to Anthropic only when you press Write Summary, through your own Claude Code; the sound never leaves the Mac. The Agents tab listens on a local socket that only you can reach, and writes one entry into Claude Code's settings file only when you press a button; neither is a network connection. Besides a summary, Cyclop starts claude itself only when you approve a plan into a new session." }
+          "acceptedAnswer": { "@type": "Answer", "text": "No telemetry and no analytics. The only outgoing requests of its own are Currency's exchange rates, refreshed every hour while the tab is on, and, once and by a button, the speech models of Meetings. The text of a meeting goes to Anthropic only when you press Write Summary, through your own Claude Code; the sound never leaves the Mac. The Agents tab listens on a local socket that only you can reach, and writes one entry into Claude Code's settings file only when you press a button; neither is a network connection. The Dota 2 tab talks only to a service on the same Mac. Besides a summary, Cyclop starts claude itself only when you approve a plan into a new session." }
         },
         {
           "@type": "Question",
@@ -261,6 +262,10 @@ footer a{color:var(--dim)}
       bottom one skips a track. Two quick touches of a corner open Mission Control or mute the sound.
       Each side and corner takes another action, the trackpad ticks at each step as hard as you like,
       and no permission is needed.</p></div>
+    <div class="tab"><h3>Dota 2</h3><p>One button opens Dota 2, starts a Ranked search and accepts the
+      match, and a notification with a sound says so. The work is done by dota-autoq, a separate service
+      on the same Mac that does not come with Cyclop. The search can be stopped while it is in the queue;
+      a found match is never declined.</p></div>
   </div>
 </section>
 
@@ -337,6 +342,7 @@ cd cyclop &amp;&amp; ./Scripts/bundle.sh release</code></pre>
     <p>The one exception is yours to press: Write Summary in the Meetings window hands the text of
     that one meeting to your own Claude Code, which sends it to Anthropic under the account named
     beside the button.</p>
+    <p>The Dota 2 tab talks to a service on the same Mac, at 127.0.0.1, and to nothing outside it.</p>
     <p>The Agents tab is not a network connection: it listens on a local socket that only you can
     reach, and writes one entry into Claude Code's settings file, only when you press Connect to
     Claude and with a copy of the file kept. SECURITY.md in the repository says what is left behind

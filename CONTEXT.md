@@ -290,6 +290,23 @@ _Avoid_: vibration, haptic steps
 The strip that comes out from under the notch for a moment to show what a slide or a corner tap has changed. It takes no clicks (an offer does), and it is not the panel.
 _Avoid_: HUD, notification (that belongs to reminders), popup
 
+### Dota
+
+**Dota 2**:
+The tab with one button, Find Match «Найти матч»: it opens Dota, starts a Ranked search and has the found match accepted.
+_Avoid_: autoqueue, bot
+
+**Service** «сервис»:
+dota-autoq, a separate program of the owner's on the same Mac that sees Dota, clicks in it and accepts the match. Cyclop asks it to and shows what it says.
+_Avoid_: backend, helper, daemon (its own docs say that)
+
+**Search** «поиск»:
+One run of the service, from the press to its end. It goes on without Cyclop, and it can be stopped only in the queue: a found match is never declined.
+_Avoid_: session (that is Claude's), match (that is what it finds)
+
+**Requeue**:
+Someone else declined, so the accepted match falls through and the same search goes on.
+
 ### Across tabs
 
 **Hide Contents** «Скрывать содержимое»:

@@ -1,0 +1,48 @@
+import Foundation
+import Testing
+@testable import Cyclop
+
+/// Сквозная проверка с настоящим dota-autoq на записанных кадрах: Dota не открывается, мышь не
+/// двигается. Идёт только с `CYCLOP_DOTA_REPLAY` (папка кадров до принятого матча); как их
+/// сделать, в docs/architecture.md, «Dota». `CYCLOP_DOTA_QUEUE` — папка, где поиск не кончается,
+/// `CYCLOP_DOTA_CONFIG` — конфиг отдельного экземпляра сервиса.
+@MainActor
+@Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["CYCLOP_DOTA_REPLAY"] != nil))
+struct DotaServiceTests {
+    private static let environment = ProcessInfo.processInfo.environment
+
+    private static func bench(_ folder: String) -> (store: DotaStore, ears: DotaStoreTests.Ears) {
+        let config = environment["CYCLOP_DOTA_CONFIG"].map { URL(fileURLWithPath: $0) } ?? DotaConfig.file
+        let ears = DotaStoreTests.Ears()
+        let store = DotaStore(
+            client: DotaClient(configFile: config), announcer: ears, search: DotaSearch(source: "replay:\(folder)"))
+        return (store, ears)
+    }
+
+    private static func until(_ seconds: Int, _ done: () -> Bool) async {
+        for _ in 0..<(seconds * 50) where !done() { try? await Task.sleep(for: .milliseconds(20)) }
+    }
+
+    @Test func aReplayedMatchIsFollowedToTheAccept() async throws {
+        let (store, ears) = Self.bench(try #require(Self.environment["CYCLOP_DOTA_REPLAY"]))
+        store.findMatch()
+        await Self.until(60) { store.problem != nil || store.session?.hasEnded == true }
+        #expect(store.problem == nil)
+        #expect(store.session?.transitions.map(\.toState) == [.ensureClient, .startSearch, .queueing, .matchFound, .accepted, .idle])
+        #expect(store.session?.outcome == .accepted)
+        #expect(ears.news == [.accepted])
+    }
+
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["CYCLOP_DOTA_QUEUE"] != nil))
+    func aReplayedQueueIsStopped() async throws {
+        let (store, ears) = Self.bench(try #require(Self.environment["CYCLOP_DOTA_QUEUE"]))
+        store.findMatch()
+        await Self.until(30) { store.canStop || store.problem != nil }
+        #expect(store.canStop)
+        store.stopSearch()
+        await Self.until(60) { store.step == nil }
+        #expect(store.stopRefusal == nil)
+        #expect(store.session?.outcome == .cancelled)
+        #expect(ears.news.isEmpty)
+    }
+}

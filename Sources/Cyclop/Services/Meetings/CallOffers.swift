@@ -219,6 +219,14 @@ final class CallOffers: ObservableObject {
         }
     }
 
+    /// Nothing is drawn while a search in Dota is on: an offer nobody can see does not run out.
+    var isHidden = false {
+        didSet {
+            guard isHidden != oldValue else { return }
+            isHidden ? expiry?.cancel() : startClock()
+        }
+    }
+
     private func present(_ next: Offer?) {
         guard offer != next else { return }
         // A transcript nobody has answered comes back after the offer that pushes it aside.
@@ -233,7 +241,7 @@ final class CallOffers: ObservableObject {
 
     private func startClock() {
         expiry?.cancel()
-        guard !isHeld, !isStarting, let shown = offer, let seconds = lifetime(shown) else { return }
+        guard !isHeld, !isHidden, !isStarting, let shown = offer, let seconds = lifetime(shown) else { return }
         expiry = Task { [weak self] in
             try? await Task.sleep(for: .seconds(seconds))
             guard !Task.isCancelled, let self, self.offer == shown else { return }

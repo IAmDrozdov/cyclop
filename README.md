@@ -7,8 +7,8 @@ pointer to the notch and it unfolds into a panel of tabs: your agent sessions
 (Claude Code, and Codex in bb) and Claude's requests, a shelf for files, clipboard history, snippets,
 offline translation, a keep-awake timer, currency, a teleprompter, meeting
 transcripts with a summary by Claude, a fix for text typed in the wrong keyboard layout, a to-do list
-for each day with reminders, and trackpad edges that work as sliders for volume
-and brightness. A native SwiftUI/AppKit app for macOS 15 and newer.
+for each day with reminders, trackpad edges that work as sliders for volume
+and brightness, and a button that finds a Dota 2 match. A native SwiftUI/AppKit app for macOS 15 and newer.
 
 [![build](https://github.com/akalikbergenov/cyclop/actions/workflows/build.yml/badge.svg)](https://github.com/akalikbergenov/cyclop/actions/workflows/build.yml)
 [![Buy Me a Coffee](https://img.shields.io/badge/buy%20me%20a%20coffee-%E2%98%95-FFDD00?style=flat-square&labelColor=000000)](https://buymeacoffee.com/akalikbergenov)
@@ -198,6 +198,21 @@ Strength** show on it what they change. The edges work in every app with the pan
 closed and are on from the start; **Edges and Corners** switches them off, and so
 does switching the tab off.
 
+### Dota 2
+
+<img src="docs/images/readme/dota.png" alt="The Dota 2 tab during a search: Searching for a match, the time it has taken so far and a Stop button" width="644">
+
+**Find Match** opens Dota 2 if it is closed, starts a Ranked search and accepts the
+match when it is found. The work is done by dota-autoq, a service of the owner's that
+runs on the same Mac and is not part of Cyclop; without it the button only says that
+the service is not answering. The tab shows how far the search has come, and **Stop**
+ends it while it is in the queue: a found match is never declined.
+
+The panel folds after the press. During a search nothing of Cyclop comes out over the
+game by itself, and while the service is clicking the panel does not open under the
+pointer either. A notification with a sound says that the match is accepted, or why the
+search ended. Keep Dota on screen: on a hidden desktop the service cannot see it.
+
 ## Permissions
 
 Nothing is asked at launch; each request comes with the first press of the
@@ -211,8 +226,9 @@ button that needs it.
   brings the terminal forward, and a hand-off stops with *Automation is not allowed*
   and a **Copy Command** button.
 - **Downloads**: the first **Export** of a meeting.
-- **Notifications**: the first reminder set in To-Do. Refused, the bell says so
-  and sets nothing.
+- **Notifications**: the first reminder set in To-Do, or the first **Find Match** in
+  Dota 2. Refused, the bell says so and sets nothing, and a Dota search is told by
+  its sound alone.
 - **Files in protected folders**: a file put on the shelf from Downloads,
   Documents or the Desktop may make macOS ask when the shelf opens. Refused, the
   card stays without a preview.
@@ -236,7 +252,8 @@ tokens like any session: when you approve a plan into a new session, and when yo
 press **Write Summary**, which sends the text of that one meeting to Anthropic. To
 notice a call Cyclop asks macOS every two seconds which apps hold the microphone and
 play sound; it hears nothing and keeps none of it. The Trackpad tab reads where the
-fingers are and keeps none of it.
+fingers are and keeps none of it. The Dota 2 tab talks to the dota-autoq service at
+`127.0.0.1` and to nothing outside the Mac.
 
 What Cyclop keeps is in `~/Library/Application Support/Cyclop/` (`config.json`,
 `snippets.json`, `todo.json`, `teleprompter.txt`, the `Meetings/` folder, the last five copies

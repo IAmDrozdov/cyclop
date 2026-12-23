@@ -27,4 +27,6 @@ The Layout tab keeps nothing, so it needs no setup: ask the owner to land on it 
 
 The Trackpad tab acts on the real Mac: its edges change the owner's volume, brightness and keyboard light and skip their music, with the panel collapsed too. Only a finger can check it: ask the owner to slide along each edge, tap a corner twice, see the pointer stay put and the strip under the notch, and move Haptic Strength to feel the ticks.
 
+The Dota 2 tab's Find Match queues and accepts a real Ranked game on the owner's account, so only the owner presses it. Without a press the tab only asks the dota-autoq service for its last session. Its states can be looked at through the demo (`shoot.sh dota`), and the whole path without Dota through `DotaServiceTests`.
+
 The To-Do tab reads and writes the owner's real `todo.json`, so do not add tasks in a run without saying so. To check a reminder, ask the owner to open To-Do, type a task, set the bell to In and `1` minute, press Return and wait: macOS asks for Notifications at the first one (the build signed with «Cyclop Local» keeps the grant across rebuilds), and a minute later a banner with the task's text rings; a click on it must open the panel on the task. The same task with the To-Do section covered in Hide Contents rings «Напоминание».

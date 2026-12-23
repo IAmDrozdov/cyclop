@@ -1,0 +1,100 @@
+import Foundation
+
+/// What the dota-autoq service says about a search, as far as Cyclop reads it.
+enum DotaState: String, Decodable, Sendable {
+    case idle
+    case ensureClient = "ensure_client"
+    case startSearch = "start_search"
+    case queueing
+    case matchFound = "match_found"
+    case accepted
+    case cancelled
+    /// One a newer service has added.
+    case unknown
+
+    init(from decoder: Decoder) throws {
+        self = Self(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .unknown
+    }
+}
+
+enum DotaOutcome: String, Decodable, Sendable {
+    case accepted, cancelled, failed, missed, interrupted, rehearsed
+    case unknown
+
+    init(from decoder: Decoder) throws {
+        self = Self(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .unknown
+    }
+}
+
+struct DotaTransition: Decodable, Equatable, Sendable {
+    var sessionId: String
+    var seq: Int
+    var toState: DotaState
+    var at: Date
+    var trigger: String
+    var detail: String?
+}
+
+/// One search, from the press to its end.
+struct DotaSession: Decodable, Equatable, Sendable {
+    var id: String
+    var source: String
+    var state: DotaState
+    var startedAt: Date
+    var endedAt: Date?
+    var outcome: DotaOutcome?
+    var transitions: [DotaTransition]
+
+    var hasEnded: Bool { endedAt != nil || outcome != nil }
+    var lastSeq: Int { transitions.last?.seq ?? 0 }
+    /// When the queue began; a requeue goes on with the same wait.
+    var queuedAt: Date? { transitions.first { $0.toState == .queueing }?.at }
+    /// Tells one found match from the next after a requeue.
+    var lastMatch: Int { transitions.last { $0.toState == .matchFound }?.seq ?? 0 }
+    /// A search in the real Dota, not a replay of saved frames.
+    var isLive: Bool { source == "live" || source.hasPrefix("live:") }
+}
+
+struct DotaStatus: Decodable, Equatable, Sendable {
+    /// The running session, or the last one.
+    var session: DotaSession?
+}
+
+struct DotaHealth: Decodable, Equatable, Sendable {
+    var missingPermissions: [String]
+}
+
+/// What to search for: the whole body of the request that starts a session.
+struct DotaSearch: Encodable, Equatable, Sendable {
+    var preset = "ranked"
+    var source = "live"
+}
+
+enum DotaWire {
+    static func decoder() -> JSONDecoder {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        decoder.dateDecodingStrategy = .custom { decoder in
+            let container = try decoder.singleValueContainer()
+            let text = try container.decode(String.self)
+            guard let date = date(text) else {
+                throw DecodingError.dataCorruptedError(in: container, debugDescription: "not a date: \(text)")
+            }
+            return date
+        }
+        return decoder
+    }
+
+    static func encoder() -> JSONEncoder {
+        let encoder = JSONEncoder()
+        encoder.keyEncodingStrategy = .convertToSnakeCase
+        return encoder
+    }
+
+    /// ISO 8601 with microseconds, which the service leaves out when they are zero.
+    static func date(_ text: String) -> Date? {
+        let fraction = text.firstMatch(of: /\.\d+/)
+        guard let whole = try? Date(text.replacing(/\.\d+/, with: ""), strategy: .iso8601) else { return nil }
+        return whole.addingTimeInterval(fraction.flatMap { Double("0\($0.output)") } ?? 0)
+    }
+}

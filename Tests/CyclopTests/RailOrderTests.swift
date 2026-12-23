@@ -28,7 +28,7 @@ struct RailOrderTests {
             right: ["settings", "currency", "teleprompter"]
         )
         // Настройки не в конце: дописанное идёт после них, в порядке по умолчанию.
-        #expect(order.right == [.settings, .currency, .teleprompter, .meetings, .keyboardLayout, .todo])
+        #expect(order.right == [.settings, .currency, .teleprompter, .meetings, .keyboardLayout, .todo, .dota])
         #expect(order.left == Self.defaults.left)
     }
 
@@ -38,13 +38,13 @@ struct RailOrderTests {
             left: ["claude", "shelf", "clipboard", "snippets", "translate", "caffeine"],
             right: ["currency", "teleprompter", "meetings", "settings"]
         )
-        #expect(order.right == [.currency, .teleprompter, .meetings, .keyboardLayout, .todo, .settings])
+        #expect(order.right == [.currency, .teleprompter, .meetings, .keyboardLayout, .todo, .dota, .settings])
         #expect(order.left == Self.defaults.left)
     }
 
-    @Test func withNoSavedOrderTheRightRailEndsTodoThenSettings() {
+    @Test func withNoSavedOrderTheRightRailEndsTodoDotaThenSettings() {
         let order = RailOrder.normalized(left: [], right: [])
-        #expect(order.right.suffix(2) == [.todo, .settings])
+        #expect(order.right.suffix(3) == [.todo, .dota, .settings])
         #expect(order.left == [.claude, .shelf, .clipboard, .snippets, .translate, .caffeine, .trackpad])
     }
 
@@ -66,7 +66,7 @@ struct RailOrderTests {
     @Test func movingToTheOtherRail() {
         let order = Self.defaults.moving(.caffeine, toRight: true, before: .settings)
         #expect(order.left == [.claude, .shelf, .clipboard, .snippets, .translate, .trackpad])
-        #expect(order.right == [.currency, .teleprompter, .meetings, .keyboardLayout, .todo, .caffeine, .settings])
+        #expect(order.right == [.currency, .teleprompter, .meetings, .keyboardLayout, .todo, .dota, .caffeine, .settings])
     }
 
     @Test func noNeighbourMeansTheEndOfTheRail() {

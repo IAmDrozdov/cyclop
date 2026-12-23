@@ -140,7 +140,7 @@ struct NotchContentView: View {
             MeetingsBadge(store: vm.meetings)
         case .todo:
             counter(vm.todo.undoneToday())
-        case .keyboardLayout, .trackpad, .settings:
+        case .keyboardLayout, .trackpad, .dota, .settings:
             EmptyView()
         }
     }
@@ -216,6 +216,8 @@ struct NotchContentView: View {
             TodoPane(todo: vm.todo, privacy: vm.privacy, wantsKeyboard: $panel.wantsKeyboard)
         case .trackpad:
             TrackpadPane(store: vm.trackpad)
+        case .dota:
+            DotaPane(dota: vm.dota)
         case .settings:
             SettingsPane(vm: vm, shelf: vm.shelf, screenshots: vm.screenshotFolder)
         }
@@ -440,10 +442,11 @@ private struct Rail: View {
         stopWaiting()
         if hold != nil { hold = nil }
     }
-    /// A running caffeine session tints its icon on every tab.
+    /// A running caffeine session or Dota search tints its icon on every tab.
     private func tint(for tab: NotchViewModel.Tab) -> Color {
         if tab == .caffeine, vm.caffeine.isRunning { return .accentColor }
         if tab == .meetings, vm.meetings.recording != nil { return .red }
+        if tab == .dota, vm.dota.isRunning { return .accentColor }
         return vm.tab == tab ? Color.white : Theme.tertiary
     }
 

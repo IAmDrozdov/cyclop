@@ -4,7 +4,7 @@ import Combine
 @MainActor
 final class NotchViewModel: ObservableObject {
     enum Tab: String, CaseIterable, Identifiable {
-        case claude, shelf, clipboard, snippets, translate, caffeine, currency, teleprompter, meetings, keyboardLayout, todo, trackpad, settings
+        case claude, shelf, clipboard, snippets, translate, caffeine, currency, teleprompter, meetings, keyboardLayout, todo, trackpad, dota, settings
         var id: String { rawValue }
 
         var symbol: String {
@@ -21,6 +21,7 @@ final class NotchViewModel: ObservableObject {
             case .keyboardLayout: return "keyboard"
             case .todo: return "checklist"
             case .trackpad: return "rectangle.and.hand.point.up.left.fill"
+            case .dota: return "gamecontroller.fill"
             case .settings: return "gearshape.fill"
             }
         }
@@ -39,6 +40,7 @@ final class NotchViewModel: ObservableObject {
             case .keyboardLayout: return localized("Layout")
             case .todo: return localized("To-Do")
             case .trackpad: return localized("Trackpad")
+            case .dota: return localized("Dota 2")
             case .settings: return localized("Settings")
             }
         }
@@ -71,7 +73,7 @@ final class NotchViewModel: ObservableObject {
         /// tab people actually rest on. Holding an icon moves it (`rails`).
         static let defaultRails = RailOrder(
             left: [.claude, .shelf, .clipboard, .snippets, .translate, .caffeine, .trackpad],
-            right: [.currency, .teleprompter, .meetings, .keyboardLayout, .todo, .settings]
+            right: [.currency, .teleprompter, .meetings, .keyboardLayout, .todo, .dota, .settings]
         )
     }
 
@@ -198,6 +200,8 @@ final class NotchViewModel: ObservableObject {
             #if !CYCLOP_DEMO
             trackpad.start()
             #endif
+        case .dota:
+            dota.start()
         case .snippets, .translate, .teleprompter, .keyboardLayout, .settings:
             break
         }
@@ -215,6 +219,7 @@ final class NotchViewModel: ObservableObject {
             onMeetingsHidden?()
         case .claude: claude.endBackground()
         case .trackpad: trackpad.stop()
+        case .dota: dota.stop()
         // Nothing: this also runs for every tab on quit, and reminders stay in the system then.
         case .snippets, .translate, .teleprompter, .keyboardLayout, .todo, .settings: break
         }
@@ -246,6 +251,7 @@ final class NotchViewModel: ObservableObject {
         // A session may have changed state while nobody looked.
         if active, isVisible(.claude) { claude.reload() }
         claude.setPanelOpen(active)
+        if active, isVisible(.dota) { dota.refresh() }
         // Opening on the list is arriving at it (D9): the file may have been edited, and the day is today.
         if active, tab == .todo { arriveAtTodo(panelOpening: true) }
         if active {
@@ -316,6 +322,8 @@ final class NotchViewModel: ObservableObject {
     /// A request joined the list. With nothing showing and the switch on, the panel comes out
     /// on Claude; otherwise the unseen flag alone decides what the next opening shows.
     private func requestArrived() {
+        // Over Dota the panel would catch the clicks of the service; the request waits for the next opening.
+        guard dota.hold == .none else { return }
         guard RequestOpening.shouldOpen(
             enabled: ConfigStore.shared.openPanelForRequests,
             claudeVisible: isVisible(.claude),
@@ -404,6 +412,7 @@ final class NotchViewModel: ObservableObject {
     let callOffers: CallOffers
     let claude: ClaudeStore
     let todo: TodoStore
+    let dota: DotaStore
     let trackpad = TrackpadStore(
         settings: TrackpadSettings(ConfigStore.shared.trackpad),
         onChange: { ConfigStore.shared.trackpad = $0.config }
@@ -423,11 +432,13 @@ final class NotchViewModel: ObservableObject {
         self.teleprompter = TeleprompterStore()
         #if CYCLOP_DEMO
         self.todo = TodoStore(reminders: Demo.reminderPort)
+        self.dota = Demo.makeDota()
         self.meetings = Demo.makeMeetings()
         self.claude = Demo.makeClaude()
         self.caffeine = Demo.makeCaffeine()
         #else
         self.todo = TodoStore()
+        self.dota = DotaStore()
         self.meetings = MeetingStore()
         self.claude = ClaudeStore(defaultPlanChoice: { PlanChoice(ConfigStore.shared.planApproval) })
         self.caffeine = CaffeineStore(
@@ -471,6 +482,7 @@ final class NotchViewModel: ObservableObject {
             meetings.objectWillChange,
             claude.objectWillChange,
             todo.objectWillChange,
+            dota.objectWillChange,
         ] {
             child
                 .sink { [weak self] _ in

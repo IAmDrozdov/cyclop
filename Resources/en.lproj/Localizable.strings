@@ -14,6 +14,7 @@
 "Layout" = "Layout";
 "To-Do" = "To-Do";
 "Trackpad" = "Trackpad";
+"Dota 2" = "Dota 2";
 "Settings" = "Settings";
 
 /* Menu bar */
@@ -312,3 +313,40 @@
 "claude exited with status %d" = "claude exited with status %d";
 "Keep original tracks" = "Keep original tracks";
 "Saves mic.caf and system.caf next to audio.m4a, about 1 GB per hour" = "Saves mic.caf and system.caf next to audio.m4a, about 1 GB per hour";
+
+/* Dota */
+"Find Match" = "Find Match";
+"Keep Dota on screen: on a hidden desktop the match will be missed. Leave the mouse alone for the first few seconds." = "Keep Dota on screen: on a hidden desktop the match will be missed. Leave the mouse alone for the first few seconds.";
+"Connecting to the service…" = "Connecting to the service…";
+"Starting the service…" = "Starting the service…";
+"Opening Dota…" = "Opening Dota…";
+"Starting the search…" = "Starting the search…";
+"Searching for a match" = "Searching for a match";
+"Match found, accepting…" = "Match found, accepting…";
+"Match accepted" = "Match accepted";
+"Match accepted, pick your hero" = "Match accepted, pick your hero";
+"Finishing…" = "Finishing…";
+"Stopping the search…" = "Stopping the search…";
+"Can be stopped once the search has begun" = "Can be stopped once the search has begun";
+"A found match is never declined" = "A found match is never declined";
+"Not stopped, the search goes on: %@" = "Not stopped, the search goes on: %@";
+"the service did not answer" = "the service did not answer";
+"the service's answer could not be read" = "the service's answer could not be read";
+"Search stopped" = "Search stopped";
+"No match for too long: the search was stopped" = "No match for too long: the search was stopped";
+"Dota was closed, the search is over" = "Dota was closed, the search is over";
+"The service was stopped and cancelled the search" = "The service was stopped and cancelled the search";
+"The search was cancelled in Dota" = "The search was cancelled in Dota";
+"The search was cancelled" = "The search was cancelled";
+"The search failed" = "The search failed";
+"A match was found while the service could not see Dota. Check the game" = "A match was found while the service could not see Dota. Check the game";
+"The service stopped and no longer watches the search. Check Dota" = "The service stopped and no longer watches the search. Check Dota";
+"The service stopped answering during the search. Check Dota" = "The service stopped answering during the search. Check Dota";
+"The rehearsal is over" = "The rehearsal is over";
+"The search is over" = "The search is over";
+"The search did not start" = "The search did not start";
+"The dota-autoq service is not answering. Run in Terminal:" = "The dota-autoq service is not answering. Run in Terminal:";
+"The service refused the token from its config. Restart it in Terminal:" = "The service refused the token from its config. Restart it in Terminal:";
+"The service has no permission: %@. Turn Python on in System Settings > Privacy & Security, then restart the service:" = "The service has no permission: %@. Turn Python on in System Settings > Privacy & Security, then restart the service:";
+"Screen Recording" = "Screen Recording";
+"Accessibility" = "Accessibility";

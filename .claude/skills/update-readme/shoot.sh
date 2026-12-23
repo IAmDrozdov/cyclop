@@ -15,7 +15,7 @@ MAX_BYTES=300000
 # name:tab[:request|scene]. The request scene sends one permission request through the real hook relay;
 # any other third word is a Demo.Scene, whose own window is shot instead of the panel.
 ALL_SCENES=(claude-request:claude:request shelf:shelf clipboard:clipboard snippets:snippets translate:translate
-    caffeine:caffeine currency:currency teleprompter:teleprompter meetings:meetings layout:keyboardLayout todo:todo trackpad:trackpad claude:claude
+    caffeine:caffeine currency:currency teleprompter:teleprompter meetings:meetings layout:keyboardLayout todo:todo trackpad:trackpad dota:dota claude:claude
     offer-record:meetings:offer-record offer-finish:meetings:offer-finish offer-transcript:meetings:offer-transcript
     meetings-window:meetings:meetings-window summary-offer:meetings:summary-offer summary:meetings:summary)
 

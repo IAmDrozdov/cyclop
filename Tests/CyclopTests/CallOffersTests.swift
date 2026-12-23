@@ -74,6 +74,17 @@ struct CallOffersTests {
         #expect(bench.store.recording != nil)
     }
 
+    @Test func anOfferHiddenByASearchInDotaDoesNotRunOut() async throws {
+        let bench = try Self.makeBench(lifetime: { _ in 0.05 })
+        bench.offers.isHidden = true
+        bench.sample(Self.call, seconds: 5)
+        try await Task.sleep(for: .milliseconds(150))
+        #expect(bench.offers.offer == .record(Self.slack))
+        bench.offers.isHidden = false
+        await bench.until { bench.offers.offer == nil }
+        #expect(bench.offers.offer == nil)
+    }
+
     @Test func aRefusalIsNotAskedAgainInTheSameCall() throws {
         let bench = try Self.makeBench()
         bench.sample(Self.call, seconds: 5)

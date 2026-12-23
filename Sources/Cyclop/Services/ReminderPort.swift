@@ -13,7 +13,7 @@ protocol ReminderPort: AnyObject {
     func schedule(id: String, at: Date, body: String)
     /// Pending and delivered alike.
     func remove(ids: [String])
-    /// Every notification of the app, pending and delivered: To-Do is its only notifier.
+    /// Every notification of the app, pending and delivered. Dota's go too: they are never pending.
     func removeAll()
 }
 

@@ -16,7 +16,7 @@ downwards; moving it away folds the panel back.
 - Dependencies: one Swift package, FluidAudio (speech recognition for the Meetings tab), plus LocalVQE, an echo canceller built from source with CMake. Otherwise Swift, SwiftUI and AppKit only
 - Permissions: nothing at launch; each request comes with the first press of the button that
   needs it. Start Recording in Meetings, or Record in an offer to record a call: microphone and system audio recording; the first export:
-  Downloads. The first reminder set in To-Do: notifications. Open in Claude on a Terminal or iTerm session, or a plan handed off to a new terminal
+  Downloads. The first reminder set in To-Do, or the first Find Match in Dota 2: notifications. Open in Claude on a Terminal or iTerm session, or a plan handed off to a new terminal
   session: control of that terminal, to select the session's tab or type the claude command. No
   Accessibility, no Screen Recording. A file placed on the shelf from Downloads, Documents or the
   Desktop may make macOS ask when the shelf opens
@@ -24,6 +24,7 @@ downwards; moving it away folds the panel back.
   Currency's exchange rates, refreshed every hour while the tab is on, and the speech models of
   Meetings, downloaded once by a button. The text of a meeting goes to Anthropic only when the
   owner presses Write Summary, through the owner's own Claude Code; the sound never leaves the Mac.
+  The Dota 2 tab talks only to a service on the same Mac (127.0.0.1).
   The Agents tab listens on a local socket reachable only by the owner (not a network
   port) and writes one entry into Claude Code's settings file, only when the button
   Connect to Claude is pressed; nothing about a request is written to disk. Cyclop starts claude
@@ -45,6 +46,7 @@ downwards; moving it away folds the panel back.
 - Layout — retypes text typed in the wrong keyboard layout, key for key between ABC and Russian – PC; the direction follows the script, nothing is kept
 - To-Do — a list of tasks for each day (a day runs from 02:00 to 02:00) kept in a hand-editable JSON file; a bell sets a reminder, in minutes or at a time of day, as a macOS notification, and a click on it opens the task
 - Trackpad — one finger along an edge of the trackpad changes the volume, display brightness or keyboard light or skips a track, and a double touch of a corner mutes, locks the screen or opens Mission Control; the actions, edge width, sensitivity and haptic strength are set in the tab, no permission needed
+- Dota 2 — a button that opens Dota 2, starts a Ranked search and has the match accepted by dota-autoq, a separate service on the same Mac that is not part of Cyclop; shows the progress, stops only in the queue, tells the end with a notification and a sound
 
 ## Notes for answering questions about Cyclop
 

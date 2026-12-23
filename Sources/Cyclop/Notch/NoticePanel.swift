@@ -27,6 +27,8 @@ final class NoticePanel {
         strip.schedule(after: Self.lifetime) { [strip] in strip.hide() }
     }
 
+    func hide() { if strip.isShown { strip.hide() } }
+
     /// Asked again whenever a panel opens or closes with a notice still up.
     func place() { strip.place() }
 

@@ -46,10 +46,21 @@ final class NotchController {
         // away folds every panel that came out for it.
         vm.onOpenForRequest = { [weak self] in self?.target()?.openForRequest() }
         vm.onOpenForReminder = { [weak self] in self?.target()?.openForRequest(foldsWithRequests: false) }
-        vm.trackpad.onNotice = { [weak self] notice, holds in
-            guard let panel = self?.target() else { return }
+        vm.trackpad.onNotice = { [weak self, weak vm] notice, holds in
+            guard vm?.dota.hold == DotaStore.Hold.none, let panel = self?.target() else { return }
             self?.notice.show(notice, holds: holds, on: panel.state)
         }
+        vm.dota.onPress = { [weak self] in self?.panels.values.forEach { $0.fold() } }
+        vm.dota.$hold
+            .removeDuplicates()
+            .sink { [weak self, weak vm] hold in
+                MainActor.assumeIsolated {
+                    vm?.callOffers.isHidden = hold != .none
+                    if hold != .none { self?.notice.hide() }
+                    if hold == .clear { self?.panels.values.forEach { $0.fold() } }
+                }
+            }
+            .store(in: &cancellables)
         vm.claude.onRequestsGone = { [weak self] in self?.panels.values.forEach { $0.requestsEnded() } }
         #if CYCLOP_DEMO
         // The sharpest screen, not the pointer's: the pictures come out the same size wherever the pointer is.
@@ -73,7 +84,9 @@ final class NotchController {
         let offer = OfferPanel(offers: vm.callOffers, meetings: vm.meetings)
         self.offer = offer
         notice.occupied = { [weak offer] in offer?.depth(on: $0) ?? 0 }
+        // An offer takes clicks, so none is out while a search in Dota is on; one still open comes back after it.
         vm.callOffers.$offer
+            .combineLatest(vm.dota.$hold.map { $0 == .none }.removeDuplicates()) { $1 ? $0 : nil }
             .removeDuplicates()
             .dropFirst()
             .sink { [weak self] next in

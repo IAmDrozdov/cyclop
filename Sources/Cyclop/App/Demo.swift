@@ -506,6 +506,35 @@ enum Demo {
         }
     }
 
+    // MARK: - Dota
+
+    /// A search that has been on for a while; no service is asked and no banner is shown.
+    /// Only on its own tab: a search keeps the offers of a call off the screen.
+    @MainActor static func makeDota() -> DotaStore { DotaStore(client: DotaSearching(), announcer: DotaSilence()) }
+
+    private struct DotaSearching: DotaConnecting {
+        private var session: DotaSession {
+            let queued = Demo.launched.addingTimeInterval(-167)
+            let transition = DotaTransition(sessionId: "demo", seq: 1, toState: .queueing, at: queued, trigger: "", detail: nil)
+            return DotaSession(id: "demo", source: "live", state: .queueing, startedAt: queued, transitions: [transition])
+        }
+
+        func health() async throws -> DotaHealth { DotaHealth(missingPermissions: []) }
+        func start(_ search: DotaSearch) async throws -> DotaSession { session }
+        func status() async throws -> DotaStatus { DotaStatus(session: Demo.tab == .dota ? session : nil) }
+        func cancel() async throws -> DotaSession { throw DotaError.conflict("") }
+        func signals() -> AsyncThrowingStream<DotaSignal, Error> { AsyncThrowingStream { _ in } }
+        func wake() async {}
+    }
+
+    private static let launched = Date()
+
+    @MainActor private final class DotaSilence: DotaAnnouncing {
+        func prepare() {}
+        func announce(_ news: DotaNews) {}
+        func warn() {}
+    }
+
     // MARK: - Caffeine
 
     /// A laptop's port that touches nothing: no assertion, no lid bit.
