@@ -19,7 +19,13 @@ struct MeetingStoreTests {
         var micLevel: Float { 0.5 }
         var systemLevel: Float { 0.25 }
 
-        func requestMicrophone() async -> MicrophoneAccess { access }
+        /// Сколько macOS «спрашивает» о микрофоне.
+        var askDelay: Duration = .zero
+
+        func requestMicrophone() async -> MicrophoneAccess {
+            if askDelay > .zero { try? await Task.sleep(for: askDelay) }
+            return access
+        }
 
         func start(micURL: URL, systemURL: URL) throws {
             if failsToStart { throw CocoaError(.fileWriteUnknown) }
@@ -53,14 +59,15 @@ struct MeetingStoreTests {
                 failures -= 1
                 throw CocoaError(.fileReadUnknown)
             }
-            let me = audio.lastPathComponent == MeetingFile.mic
-            return [TimedWord(text: me ? "Привет." : "Hello.", start: 1, end: 2)]
+            // Перепутанные дорожки поменяли бы говорящих местами.
+            #expect((audio.lastPathComponent == MeetingFile.mic) == (speaker == .me))
+            return [TimedWord(text: speaker == .me ? "Привет." : "Hello.", start: 1, end: 2)]
         }
 
         func voiceTurns(in audio: URL) async throws -> [VoiceTurn] { [] }
     }
 
-    private static func makeStore(
+    static func makeStore(
         capture: FakeCapture = FakeCapture(),
         engine: FakeEngine = FakeEngine(),
         dates: [Date] = [],
@@ -447,5 +454,37 @@ struct MeetingStoreTests {
         let meeting = try #require(store.meetings.first)
         #expect(!meeting.audioReady)
         #expect(store.export(meeting) == nil)
+    }
+
+    // MARK: - Поиск
+
+    @Test func searchFindsAWordInATranscriptWhateverItsCase() async throws {
+        let (store, _) = try Self.makeStore()
+        let meeting = try await Self.readyMeeting(store)
+
+        #expect(store.meetings(matching: "ПРИВЕТ").map(\.id) == [meeting.id])
+        #expect(store.meetings(matching: "hell").map(\.id) == [meeting.id])
+        #expect(store.meetings(matching: "бюджет").isEmpty)
+        #expect(store.meetings(matching: "  ").map(\.id) == [meeting.id])
+    }
+
+    /// Имена говорящих — не слова встречи: иначе «собеседник» находил бы весь журнал.
+    @Test func searchReadsWhatWasSaidAndNotWhoSaidIt() async throws {
+        let (store, _) = try Self.makeStore()
+        _ = try await Self.readyMeeting(store)
+        #expect(store.meetings(matching: localized("Speaker")).isEmpty)
+    }
+
+    /// Пауза делит фразу на две реплики, а в окне она читается одной строкой.
+    @Test func searchFindsAPhraseAcrossAPause() async throws {
+        let (store, _) = try Self.makeStore()
+        let meeting = try await Self.readyMeeting(store)
+        #expect(store.meetings(matching: "привет. hello").map(\.id) == [meeting.id])
+    }
+
+    @Test func transcriptLinesComeInTheOrderSpoken() async throws {
+        let (store, _) = try Self.makeStore()
+        let meeting = try await Self.readyMeeting(store)
+        #expect(store.transcriptLines(of: meeting)?.map(\.text) == ["Привет.", "Hello."])
     }
 }

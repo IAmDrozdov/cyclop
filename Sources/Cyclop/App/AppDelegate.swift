@@ -33,6 +33,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// `LSUIElement` gives it no Dock icon and no window to raise, but this
     /// delegate method still fires — it is how the icon comes back (#5).
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        // With the Meetings window open there is a Dock icon, and a click on it asks for the window.
+        if controller?.reopenMeetings() == true { return false }
         statusItem?.isVisible = true
         return true
     }

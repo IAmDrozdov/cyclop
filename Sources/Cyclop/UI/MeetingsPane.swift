@@ -1,8 +1,12 @@
 import SwiftUI
 
-/// Left: the record button and a meter per track. Right: the journal, newest first.
+/// Left: the record button and a meter per track. Right: the latest meetings; the whole journal is in the Meetings window.
 struct MeetingsPane: View {
     @ObservedObject var store: MeetingStore
+    /// Opens the Meetings window, on a meeting when one is named.
+    let open: (Meeting.ID?) -> Void
+
+    private static let latest = 5
 
     var body: some View {
         HStack(alignment: .top, spacing: 18) {
@@ -127,27 +131,49 @@ struct MeetingsPane: View {
                 .foregroundStyle(Theme.tertiary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
-            ScrollView {
-                LazyVStack(spacing: 4) {
-                    ForEach(store.meetings) { MeetingRow(meeting: $0, store: store) }
+            VStack(spacing: 6) {
+                HStack {
+                    Text("Latest").foregroundStyle(Theme.tertiary)
+                    Spacer(minLength: 0)
+                    Button { open(nil) } label: {
+                        HStack(spacing: 3) {
+                            Text("All Meetings")
+                            Image(systemName: "chevron.right").font(.system(size: 8, weight: .bold))
+                        }
+                        .foregroundStyle(Theme.secondary)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                 }
+                .font(.system(size: 10, weight: .medium))
+                .padding(.horizontal, 4)
+                ScrollView {
+                    LazyVStack(spacing: 4) {
+                        ForEach(store.meetings.prefix(Self.latest)) { meeting in
+                            MeetingRow(meeting: meeting, store: store) { open(meeting.id) }
+                        }
+                    }
+                    .animation(Theme.contentAnimation, value: store.meetings.prefix(Self.latest).map(\.id))
+                }
+                .scrollIndicators(.hidden)
             }
-            .scrollIndicators(.hidden)
         }
     }
 }
 
-private struct MeetingRow: View {
+struct MeetingRow: View {
     let meeting: Meeting
     let store: MeetingStore
+    let open: () -> Void
     @State private var confirmingDelete = false
+    @State private var isHovered = false
 
     var body: some View {
         HStack(spacing: 8) {
             if meeting.state == .recording {
                 Circle().fill(Color.red).frame(width: 6, height: 6)
             }
-            Text(meeting.startedAt.formatted(date: .abbreviated, time: .shortened))
+            Text(Self.date(meeting))
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(.white)
             if meeting.systemSilent {
@@ -166,7 +192,14 @@ private struct MeetingRow: View {
         }
         .padding(.horizontal, 10)
         .frame(height: 28)
-        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Theme.surface))
+        .background(
+            RoundedRectangle(cornerRadius: 7, style: .continuous).fill(isHovered ? Theme.surfaceHover : Theme.surface)
+        )
+        .contentShape(Rectangle())
+        .onTapGesture(perform: open)
+        .onHover { isHovered = $0 }
+        .animation(Theme.contentAnimation, value: isHovered)
+        .accessibilityAction(named: Text("Open"), open)
     }
 
     @ViewBuilder
@@ -220,6 +253,15 @@ private struct MeetingRow: View {
 
     private func label(_ key: LocalizedStringKey) -> some View {
         Text(key).font(.system(size: 10)).foregroundStyle(Theme.tertiary)
+    }
+
+    static func date(_ meeting: Meeting) -> String {
+        meeting.startedAt.formatted(date: .abbreviated, time: .shortened)
+    }
+
+    /// Its date and length in one line.
+    static func caption(_ meeting: Meeting) -> String {
+        [date(meeting), meeting.duration.map(length)].compactMap(\.self).joined(separator: " · ")
     }
 
     /// `12:34`, or `1:02:03` from an hour up.

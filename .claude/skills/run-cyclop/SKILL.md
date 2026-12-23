@@ -19,6 +19,10 @@ The run uses the owner's real state: `config.json` and the store files in `~/Lib
 
 The Agents tab (`claude` in code) reads the real `~/.claude/sessions/` and, while bb.app runs, bb's threads, so it shows the owner's running sessions at once. Never press Connect to Claude in a run on the real `~/.claude/settings.json`: only the owner does that. To see requests, start the app with `CYCLOP_CLAUDE_SETTINGS` pointing at a throwaway project's `.claude/settings.json` (run the binary from a terminal with the variable set instead of `relaunch.sh`, which uses `open`), press Connect there, and drive a session in that folder with `.scratch/claude-tab/probe/host.py`. A running session picks up the entry from the project settings.
 
+Offers around a call need a real call: ask the owner to join one (a Google Meet with a second participant, a Slack huddle) and see the strip under the notch within about five seconds, press Record, leave the call and see the offer to finish within about ten, then the offer to open the transcript. The strips and the Meetings window can be looked at without a call through the demo scenes: `.claude/skills/update-readme/shoot.sh offer-record offer-finish offer-transcript meetings-window summary-offer summary` (`--lang ru` for Russian).
+
+Write Summary in the Meetings window sends the text of that meeting to Anthropic through the owner's `claude`: in the owner's app only the owner presses it. The demo build answers by itself and sends nothing.
+
 The Layout tab keeps nothing, so it needs no setup: ask the owner to land on it and type `ghbdtn` at once, see `привет` below the field, copy with Return and with a click (the icon turns into a tick), break a line with Shift-Return, clear with Esc, then leave the tab and check that typing goes back to the app underneath.
 
 The Trackpad tab acts on the real Mac: its edges change the owner's volume, brightness and keyboard light and skip their music, with the panel collapsed too. Only a finger can check it: ask the owner to slide along each edge, tap a corner twice, see the pointer stay put and the strip under the notch, and move Haptic Strength to feel the ticks.

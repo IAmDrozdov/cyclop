@@ -183,6 +183,10 @@ final class NotchViewModel: ObservableObject {
             caffeine.beginBackground()
         case .meetings:
             meetings.start()
+            // The demo starts them itself, for the scenes about a call.
+            #if !CYCLOP_DEMO
+            if ConfigStore.shared.offerCallRecording { callOffers.start() }
+            #endif
         case .claude:
             claude.beginBackground()
         case .todo:
@@ -205,13 +209,28 @@ final class NotchViewModel: ObservableObject {
         case .shelf: screenshotFolder.stop()
         case .currency: currencies.stop()
         case .caffeine: caffeine.endBackground()
-        case .meetings: meetings.stop()
+        case .meetings:
+            callOffers.stop()
+            meetings.stop()
+            onMeetingsHidden?()
         case .claude: claude.endBackground()
         case .trackpad: trackpad.stop()
         // Nothing: this also runs for every tab on quit, and reminders stay in the system then.
         case .snippets, .translate, .teleprompter, .keyboardLayout, .todo, .settings: break
         }
     }
+
+    /// Settings' switch for noticing calls; it takes effect at once.
+    func setOffersCallRecording(_ wants: Bool) {
+        ConfigStore.shared.offerCallRecording = wants
+        guard started, isVisible(.meetings) else { return }
+        if wants { callOffers.start() } else { callOffers.stop() }
+    }
+
+    /// Set by the controller: opens the Meetings window, on a meeting when one is named.
+    var onOpenMeetings: ((Meeting.ID?) -> Void)?
+    /// Set by the controller: Meetings left the rail, and its window goes with it.
+    var onMeetingsHidden: (() -> Void)?
 
     /// Whether any screen shows more than the bare notch. Sets the flag the
     /// header's change forwarding reads, and gives the shelf its first look at
@@ -381,6 +400,8 @@ final class NotchViewModel: ObservableObject {
     let teleprompter: TeleprompterStore
     let caffeine: CaffeineStore
     let meetings: MeetingStore
+    let summaries: SummaryStore
+    let callOffers: CallOffers
     let claude: ClaudeStore
     let todo: TodoStore
     let trackpad = TrackpadStore(
@@ -415,6 +436,13 @@ final class NotchViewModel: ObservableObject {
             onMinutesChange: { ConfigStore.shared.caffeineMinutes = $0 },
             onLidClosedModeChange: { ConfigStore.shared.caffeineLidClosed = $0 }
         )
+        #endif
+        #if CYCLOP_DEMO
+        self.summaries = SummaryStore(meetings: meetings, writer: Demo.SummaryWriter(), defaults: Demo.summaryDefaults)
+        self.callOffers = CallOffers(meetings: meetings, reader: Demo.call)
+        #else
+        self.summaries = SummaryStore(meetings: meetings)
+        self.callOffers = CallOffers(meetings: meetings)
         #endif
 
         // The panel header reads through to the stores — the counters. Nested

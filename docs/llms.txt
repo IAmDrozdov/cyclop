@@ -12,21 +12,22 @@ downwards; moving it away folds the panel back.
 
 - Platform: macOS 15 or newer, Apple silicon and Intel
 - Licence: MIT, free, no paid tier, no subscription, no accounts
-- App size: 17 MB. A tab's background work runs only while the tab is on a rail; a tab switched off in Settings costs nothing
+- App size: 19 MB. A tab's background work runs only while the tab is on a rail; a tab switched off in Settings costs nothing
 - Dependencies: one Swift package, FluidAudio (speech recognition for the Meetings tab), plus LocalVQE, an echo canceller built from source with CMake. Otherwise Swift, SwiftUI and AppKit only
 - Permissions: nothing at launch; each request comes with the first press of the button that
-  needs it. Start Recording in Meetings: microphone and system audio recording; the first export:
+  needs it. Start Recording in Meetings, or Record in an offer to record a call: microphone and system audio recording; the first export:
   Downloads. The first reminder set in To-Do: notifications. Open in Claude on a Terminal or iTerm session, or a plan handed off to a new terminal
   session: control of that terminal, to select the session's tab or type the claude command. No
   Accessibility, no Screen Recording. A file placed on the shelf from Downloads, Documents or the
   Desktop may make macOS ask when the shelf opens
-- Network: no telemetry and no analytics. The only outgoing requests are
+- Network: no telemetry and no analytics. The only outgoing requests of its own are
   Currency's exchange rates, refreshed every hour while the tab is on, and the speech models of
-  Meetings, downloaded once by a button.
+  Meetings, downloaded once by a button. The text of a meeting goes to Anthropic only when the
+  owner presses Write Summary, through the owner's own Claude Code; the sound never leaves the Mac.
   The Agents tab listens on a local socket reachable only by the owner (not a network
   port) and writes one entry into Claude Code's settings file, only when the button
   Connect to Claude is pressed; nothing about a request is written to disk. Cyclop starts claude
-  itself only when a plan is approved into a new session
+  itself only for a summary and when a plan is approved into a new session
 - Source: https://github.com/akalikbergenov/cyclop
 - Author: Adil Kalikbergenov
 
@@ -39,7 +40,7 @@ downwards; moving it away folds the panel back.
 - Translate — offline, on-device, between Russian and English or Polish
 - Caffeine — keeps the Mac awake: indefinitely or for a time set on a wheel, optionally with the lid closed
 - Currency — converts an amount between two currencies; rates from a public table, refreshed every hour and when the tab opens, only while the tab is on
-- Meetings — records a call on two tracks (microphone and system sound) and writes a transcript on the Mac: Me and Speaker (lettered A, B, C when several voices can be told apart), language detected for each stretch of the other side's speech; audio kept compressed; export to Downloads
+- Meetings — notices a call in a browser, Zoom, Slack and the like and offers to record it, then to finish; records two tracks (microphone and system sound) and writes a transcript on the Mac: Me and Speaker (lettered A, B, C when several voices can be told apart), languages may mix within a meeting; a window with the whole journal, search and, by a button, a summary in Russian written by Claude; audio kept compressed; export to Downloads
 - Teleprompter — a script scrolling under the camera at an adjustable speed
 - Layout — retypes text typed in the wrong keyboard layout, key for key between ABC and Russian – PC; the direction follows the script, nothing is kept
 - To-Do — a list of tasks for each day (a day runs from 02:00 to 02:00) kept in a hand-editable JSON file; a bell sets a reminder, in minutes or at a time of day, as a macOS notification, and a click on it opens the task

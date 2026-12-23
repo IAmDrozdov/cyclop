@@ -26,6 +26,11 @@ struct Meeting: Identifiable, Equatable {
     var systemSilent = false
     /// No uncompressed tracks are left waiting: `audio.m4a` is there, or the meeting has no audio to compress.
     var audioReady = true
+    /// Written on the owner's request; nil until then.
+    var summary: MeetingSummary?
+
+    /// What the summary calls the meeting; without one it goes by its date.
+    var title: String? { summary.flatMap { $0.title.isEmpty ? nil : $0.title } }
 }
 
 /// `meta.json` of a meeting. Absent keys decode to nil, so a file written by an older build still reads.
@@ -72,4 +77,5 @@ enum MeetingFile {
     static let audio = "audio.m4a"
     static let transcript = "transcript.md"
     static let transcriptData = "transcript.json"
+    static let summary = "summary.md"
 }

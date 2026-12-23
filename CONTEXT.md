@@ -114,7 +114,7 @@ The tab that keeps the Mac from sleeping: by a caffeine session, or by lid-close
 _Avoid_: Keep Awake (as its name), Amphetamine
 
 **Meetings** «Встречи»:
-The tab that records a call and keeps a journal of it. Everything stays on the Mac.
+The tab that records a call and keeps a journal of it. The sound stays on the Mac; the text leaves it only when the owner asks Claude for a summary.
 _Avoid_: recorder, dictaphone
 
 **Meeting** «встреча»:
@@ -123,6 +123,14 @@ _Avoid_: recording, session
 
 **Recording** «запись»:
 Only the process, from Start Recording to Stop. It is neither a file nor a journal row.
+
+**Call** «звонок»:
+An app from a known list (a browser, Zoom, Slack and the like) holding the microphone and playing sound at once. It ends when both stop. Cyclop sees which app it is and nothing of what is said.
+_Avoid_: meeting (that is the journal row a recorded call leaves), conference
+
+**Offer** «предложение»:
+The strip that comes out from under the notch around a call and asks one thing: to record it when it begins, to finish the recording when it ends, to open the transcript once it is written. Unlike a notice it takes clicks. Nothing starts or stops without one. Offer to Record Calls «Предлагать запись звонков» switches all three off.
+_Avoid_: notification (that is macOS's own banner), prompt, popup
 
 **Track** «дорожка»:
 One of the two sides of a recording: the microphone, or the sound the Mac plays.
@@ -144,7 +152,7 @@ _Avoid_: folder (a meeting is stored as one, and Export makes one), tag, group
 An existing label proposed for a meeting once its summary is written. It counts only after the owner accepts it.
 
 **Summary** «саммари»:
-What a meeting was about, written on this Mac from its transcript, in Russian whatever languages were spoken: topics with their points and decisions, then What's Next «Что дальше» with who will do what. It is written again on request, never edited by hand.
+What a meeting was about, written by Claude from its transcript when the owner presses Write Summary «Написать саммари», in Russian whatever languages were spoken: topics with their points and decisions, then What's Next «Что дальше» with who will do what. Write Again «Пересобрать» replaces it; it is never edited by hand.
 _Avoid_: notes, recap, minutes, конспект, итоги
 
 **Title** «заголовок»:
@@ -158,9 +166,9 @@ _Avoid_: popup, floating window, journal window, library
 **Models** «модели»:
 The files that recognise speech and tell voices apart, downloaded once by a button in the tab.
 
-**Summary model** «модель саммари»:
-The file that writes summaries and titles and suggests labels, downloaded by its own button in the tab. Without it a meeting still gets its transcript.
-_Avoid_: models (those recognise speech), LLM, AI
+**Claude account** «аккаунт Claude»:
+Whose sign-in on this Mac a summary is asked from: the personal one or an organisation's. The Meetings window names it beside the button, and the one chosen last stays.
+_Avoid_: profile, workspace
 
 **Caffeine session** «сессия»:
 A stretch during which the Mac does not fall asleep from idleness: indefinite, or for a chosen time. Only the system is kept awake; the screen still turns off and locks on its own schedule.
@@ -279,7 +287,7 @@ How hard the trackpad ticks under the finger at each step of a slide, at a skipp
 _Avoid_: vibration, haptic steps
 
 **Notice**:
-The strip that comes out from under the notch for a moment to show what a slide or a corner tap has changed. It takes no clicks, and it is not the panel.
+The strip that comes out from under the notch for a moment to show what a slide or a corner tap has changed. It takes no clicks (an offer does), and it is not the panel.
 _Avoid_: HUD, notification (that belongs to reminders), popup
 
 ### Across tabs

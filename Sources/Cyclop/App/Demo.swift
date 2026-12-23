@@ -41,6 +41,22 @@ enum Demo {
         return tab
     }()
 
+    /// `CYCLOP_DEMO_SCENE`: something other than the panel to show.
+    enum Scene: String {
+        case offerRecord = "offer-record"
+        case offerFinish = "offer-finish"
+        case offerTranscript = "offer-transcript"
+        case meetingsWindow = "meetings-window"
+        case summaryOffer = "summary-offer"
+        case summary = "summary"
+
+        var isMeetingsWindow: Bool { self == .meetingsWindow || self == .summaryOffer || self == .summary }
+    }
+    static let scene: Scene? = ProcessInfo.processInfo.environment["CYCLOP_DEMO_SCENE"].map { name in
+        guard let scene = Scene(rawValue: name) else { fatalError("Cyclop Demo: unknown scene \(name)") }
+        return scene
+    }
+
     /// Seeding writes meetings at their own times; afterwards the clock is the real one.
     @MainActor static var clock: Date?
     @MainActor static func now() -> Date { clock ?? Date() }
@@ -91,6 +107,17 @@ enum Demo {
         )
     }
 
+    /// A call in Slack that is on until the scene hangs up; the Mac's real sound is never read.
+    actor Call: CallActivityReading {
+        private var isOn = false
+        func set(_ on: Bool) { isOn = on }
+        func activity() async -> [CallApp: CallActivity] {
+            guard isOn, let app = CallApp.owning(process: "com.tinyspeck.slackmacgap") else { return [:] }
+            return [app: CallActivity(microphone: true, sound: true)]
+        }
+    }
+    static let call = Call()
+
     @MainActor static func makeCaffeine() -> CaffeineStore {
         CaffeineStore(
             port: Power(),
@@ -138,7 +165,10 @@ enum Demo {
     // MARK: - After the model
 
     /// Seeds what lives in memory or needs the running stores, opens the panel and writes `ready.json`.
-    @MainActor static func present(vm: NotchViewModel, panel: @escaping @MainActor () -> NotchScreenPanel?) {
+    @MainActor static func present(
+        vm: NotchViewModel, panel: @escaping @MainActor () -> NotchScreenPanel?,
+        sceneWindow: @escaping @MainActor (Scene) -> NSWindow?
+    ) {
         for (offset, text) in clipboardSeed.enumerated().reversed() {
             vm.clipboard.demoRecord(.text(text), date: Date().addingTimeInterval(-Double(offset + 1) * 260))
         }
@@ -151,6 +181,12 @@ enum Demo {
             if !FileManager.default.fileExists(atPath: seededMark.path) {
                 await recordMeetings(into: vm.meetings)
                 try? Data().write(to: seededMark)
+            }
+            if let scene {
+                await play(scene, vm: vm)
+                try? await Task.sleep(for: .milliseconds(1200))
+                writeReady(window: sceneWindow(scene), tab: vm.tab)
+                return
             }
             vm.tab = tab
             panel()?.openForRequest()
@@ -167,6 +203,58 @@ enum Demo {
             if !meetingsBusy, vm.currencies.rateDate != nil { break }
         }
         try? await Task.sleep(for: .milliseconds(900))
+    }
+
+    /// Turns the Meetings window to its summary page.
+    @MainActor static var showSummary: (() -> Void)?
+
+    /// Lives through a call up to the moment the scene is about, by the app's own path.
+    @MainActor private static func play(_ scene: Scene, vm: NotchViewModel) async {
+        if scene == .meetingsWindow {
+            vm.onOpenMeetings?(nil)
+            return
+        }
+        if scene == .summary || scene == .summaryOffer {
+            // The longest call: the others are too short to be summarised.
+            guard let meeting = vm.meetings.meetings.max(by: { ($0.duration ?? 0) < ($1.duration ?? 0) }) else { return }
+            if scene == .summary {
+                vm.summaries.readAccounts()
+                vm.summaries.write(meeting)
+                for _ in 0..<40 where vm.summaries.states[meeting.id] != nil {
+                    try? await Task.sleep(for: .milliseconds(100))
+                }
+            }
+            vm.onOpenMeetings?(meeting.id)
+            showSummary?()
+            return
+        }
+        let offers = vm.callOffers
+        offers.start()
+        func wait(_ done: (CallOffers.Offer?) -> Bool) async {
+            for _ in 0..<120 where !done(offers.offer) { try? await Task.sleep(for: .milliseconds(250)) }
+        }
+        await call.set(true)
+        await wait { if case .record = $0 { true } else { false } }
+        guard scene != .offerRecord else { return }
+        offers.accept()
+        await wait { $0 == .started }
+        await call.set(false)
+        await wait { if case .finish = $0 { true } else { false } }
+        guard scene != .offerFinish else { return }
+        offers.accept()
+        await wait { if case .transcript = $0 { true } else { false } }
+    }
+
+    /// A scene's window is captured whole.
+    @MainActor private static func writeReady(window: NSWindow?, tab: NotchViewModel.Tab) {
+        guard let window else { return }
+        let info: [String: Any] = [
+            "tab": tab.rawValue, "window": window.windowNumber, "scale": window.backingScaleFactor,
+            "x": 0, "y": 0, "width": window.frame.width, "height": window.frame.height,
+        ]
+        if let data = try? JSONSerialization.data(withJSONObject: info, options: [.sortedKeys]) {
+            try? data.write(to: readyFile, options: .atomic)
+        }
     }
 
     /// The window to capture and the body's rect in it, in points from the window's top left.
@@ -275,9 +363,10 @@ enum Demo {
         MeetingScript(
             lines: [
                 (nil, 1, "Thanks for joining. Let us go over the quarter."),
-                (0, 5, "Revenue is up, churn is flat."),
-                (nil, 9, "Good. What is blocking the onboarding work?"),
-                (0, 13, "Mostly design review. It lands next week."),
+                (0, 5, "Revenue is up, churn is flat. Two renewals moved to November, both wait for the new price list."),
+                (nil, 12, "I will send it to them by Friday. What is blocking the onboarding work?"),
+                (0, 16, "Mostly design review. It lands next week, Olena is closing it."),
+                (nil, 19, "Good. Then we ship the first two screens without waiting for the third."),
             ],
             start: DateComponents(year: 2026, month: 10, day: 13, hour: 15, minute: 30), minutes: 58,
             systemSilent: false),
@@ -327,6 +416,32 @@ enum Demo {
         }
     }
 
+    /// Answers as Claude would, and sends nothing anywhere.
+    struct SummaryWriter: SummaryWriting {
+        func accounts() -> [ClaudeAccount] {
+            [ClaudeAccount(id: ".claude", organization: nil), ClaudeAccount(id: ".claude-work", organization: "Northwind")]
+        }
+
+        func answer(to prompt: String, as account: ClaudeAccount) async throws -> String {
+            try await Task.sleep(for: .milliseconds(400))
+            return """
+                # Quarter review and onboarding
+                ## Quarter
+                - Revenue is up **12%** on the last quarter, churn is flat
+                - Two renewals moved to November: Contoso and Fabrikam
+                  - Both wait for the new price list
+                ## Onboarding
+                - Blocked by design review, which lands next week
+                - Decided: ship the first two screens without waiting for the third
+                ## What is next
+                - **Me:** send the price list to both customers, by Friday
+                - **Olena:** close the design review, next week
+                """
+        }
+    }
+
+    static var summaryDefaults: UserDefaults { UserDefaults(suiteName: "cyclop-demo-summary") ?? .standard }
+
     /// Writes two short tracks the way the recorders do (16-bit PCM CAF); nothing is heard.
     final class Capture: MeetingCapturing {
         @MainActor static var systemSilent = false
@@ -360,7 +475,7 @@ enum Demo {
         }
     }
 
-    /// Hands back the script's words: the microphone is read whole, the system track split at pauses.
+    /// Hands back the script's words, the owner's for the microphone and the rest for the system track.
     struct Speech: SpeechEngine {
         let scripts: [String: MeetingScript]
         let engineName = "parakeet"

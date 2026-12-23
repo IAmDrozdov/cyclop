@@ -12,6 +12,8 @@ final class NotchController {
     private var panels: [CGDirectDisplayID: NotchScreenPanel] = [:]
     private var cancellables = Set<AnyCancellable>()
     private let notice = NoticePanel()
+    private var offer: OfferPanel?
+    private var meetingsWindow: MeetingsWindow?
 
     func install() {
         #if CYCLOP_DEMO
@@ -19,6 +21,7 @@ final class NotchController {
         #endif
         let vm = NotchViewModel()
         self.vm = vm
+        installMeetings(vm)
         vm.start()
         rebuild()
 
@@ -52,6 +55,8 @@ final class NotchController {
         // The sharpest screen, not the pointer's: the pictures come out the same size wherever the pointer is.
         Demo.present(vm: vm) { [weak self] in
             self?.panels.values.max { $0.geometry.screen.backingScaleFactor < $1.geometry.screen.backingScaleFactor }
+        } sceneWindow: { [weak self] in
+            $0.isMeetingsWindow ? self?.meetingsWindow?.demoWindow : self?.offer?.demoWindow
         }
         #endif
 
@@ -61,6 +66,44 @@ final class NotchController {
                 MainActor.assumeIsolated { self?.updatePin() }
             }
             .store(in: &cancellables)
+    }
+
+    /// The offers about a call and the window its transcript opens in.
+    private func installMeetings(_ vm: NotchViewModel) {
+        let offer = OfferPanel(offers: vm.callOffers, meetings: vm.meetings)
+        self.offer = offer
+        notice.occupied = { [weak offer] in offer?.depth(on: $0) ?? 0 }
+        vm.callOffers.$offer
+            .removeDuplicates()
+            .dropFirst()
+            .sink { [weak self] next in
+                MainActor.assumeIsolated { offer.present(next, on: { self?.target()?.state }) }
+            }
+            .store(in: &cancellables)
+
+        // An offer below an open panel follows its height, which a tab or the rails can change.
+        Publishers.Merge4(
+            vm.$tab.removeDuplicates().map { _ in () }, vm.$rails.removeDuplicates().map { _ in () },
+            vm.$hiddenTabs.removeDuplicates().map { _ in () }, vm.$railIconSize.removeDuplicates().map { _ in () }
+        )
+        .sink { [weak self] in
+            // A pass later: these fire while the value is still being set.
+            DispatchQueue.main.async { self?.offer?.place() }
+        }
+        .store(in: &cancellables)
+
+        let window = MeetingsWindow(store: vm.meetings, summaries: vm.summaries)
+        meetingsWindow = window
+        vm.onOpenMeetings = { [weak window] in window?.open($0) }
+        vm.callOffers.onOpen = { [weak window] in window?.open($0) }
+        vm.onMeetingsHidden = { [weak window] in window?.close() }
+    }
+
+    /// The Dock icon: brings the Meetings window forward. False when it is not open.
+    func reopenMeetings() -> Bool {
+        guard let meetingsWindow, meetingsWindow.isOpen else { return false }
+        meetingsWindow.open()
+        return true
     }
 
     /// Sleeping, waking and changing desktop are facts about the session, not
@@ -76,6 +119,7 @@ final class NotchController {
         // A slider value set just before quitting may still be unwritten.
         ConfigStore.shared.flush()
         notice.close()
+        offer?.close()
         panels.values.forEach { $0.teardown() }
     }
 
@@ -121,6 +165,7 @@ final class NotchController {
         // Whatever is left belonged to a display that just went away.
         panels.values.forEach { $0.teardown() }
         panels = next
+        offer?.move(to: target()?.state)
         refreshShared()
         updatePin()
     }
@@ -165,6 +210,7 @@ final class NotchController {
     /// give, and they are re-asked whenever any screen moves.
     private func refreshShared() {
         guard let vm else { return }
+        offer?.place()
         notice.place()
         let active = panels.values.contains { $0.state.isActive }
         vm.isTyping = panels.values.contains { $0.state.wantsKeyboard }

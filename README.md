@@ -6,7 +6,7 @@ The MacBook notch as a working tool. Cyclop is invisible at rest; bring the
 pointer to the notch and it unfolds into a panel of tabs: your agent sessions
 (Claude Code, and Codex in bb) and Claude's requests, a shelf for files, clipboard history, snippets,
 offline translation, a keep-awake timer, currency, a teleprompter, meeting
-transcripts, a fix for text typed in the wrong keyboard layout, a to-do list
+transcripts with a summary by Claude, a fix for text typed in the wrong keyboard layout, a to-do list
 for each day with reminders, and trackpad edges that work as sliders for volume
 and brightness. A native SwiftUI/AppKit app for macOS 15 and newer.
 
@@ -117,15 +117,32 @@ because reading a script means not touching the trackpad.
 
 ### Meetings
 
-<img src="docs/images/readme/meetings.png" alt="The Meetings tab with a Start Recording button, a Keep original tracks checkbox and a journal of four transcribed meetings with their dates and lengths" width="644">
+<img src="docs/images/readme/meetings.png" alt="The Meetings tab with a Start Recording button, a Keep original tracks checkbox and the latest four transcribed meetings with their dates and lengths under an All Meetings link" width="644">
 
-**Start Recording** records a call on two tracks, the microphone and everything
-the Mac plays. After **Stop** the meeting is transcribed on this Mac: your lines
-are *Me*, the other side is *Speaker*, lettered when several voices can be told
-apart, and the language is detected for each stretch of the other side's speech. The audio is then kept compressed as
-`audio.m4a` (**Keep original tracks** keeps the two raw tracks beside it), and
-**Export** puts the transcript and the audio into Downloads. The speech models
-are downloaded once, by a button.
+When a call begins in a browser, Zoom, Slack or another app for calls, a strip
+under the notch offers to record it (**Record**). When the call ends it offers to
+finish the recording, and once the transcript is written, to open it. Nothing is
+recorded without a click; Cyclop sees which app the call is in, not which site.
+**Offer to Record Calls** in Settings switches the offers off.
+
+**Start Recording** does the same by hand. A recording has two tracks, the
+microphone and everything the Mac plays. After **Stop** the meeting is transcribed
+on this Mac: your lines are *Me*, the other side is *Speaker*, lettered when several
+voices can be told apart. The language is detected for each stretch of the other
+side's speech and for your own louder phrases, so one meeting can mix languages.
+The audio is then kept compressed as `audio.m4a` (**Keep original tracks** keeps the
+two raw tracks beside it), and **Export** puts the transcript, the audio and the
+summary into Downloads. The speech models are downloaded once, by a button.
+
+<img src="docs/images/readme/summary.png" alt="The Meetings window: a journal of four meetings with a search field on the left, and the Summary page of a quarter review on the right, with its topics, decisions and who does what next, and a Write Again button beside the Claude account" width="644">
+
+**All Meetings** opens a window with the whole journal, a search and two pages for
+each meeting, **Summary** and **Transcript**. **Write Summary** has Claude write a
+title, the topics, the decisions and who does what, through your own Claude Code and
+the account named beside the button. A real summary is always in Russian; the one in
+the picture is invented. This is the one time a
+meeting's text leaves the Mac: it goes to Anthropic, only on that press, and the
+sound never does ([ADR 0006](docs/adr/0006-claude-writes-the-summary-of-a-meeting.md)).
 
 ### Layout
 
@@ -186,7 +203,8 @@ does switching the tab off.
 Nothing is asked at launch; each request comes with the first press of the
 button that needs it.
 
-- **Microphone and system audio**: the first **Start Recording** in Meetings.
+- **Microphone and system audio**: the first **Start Recording** in Meetings, or
+  **Record** when Cyclop offers to record a call.
 - **Control of Terminal or iTerm**: the first **Open in Claude** on a terminal
   session, or a plan handed off to a new terminal session, so the session's own
   tab can be selected or a `claude` command typed. Refused, **Open in Claude** only
@@ -213,9 +231,11 @@ Meetings, downloaded from Hugging Face when you press the button. Translation,
 transcription and the layout fix run on the Mac. The Agents tab reads Claude
 Code's session files, asks a running bb for its threads through bb's command
 line, which talks only to bb on this Mac, and answers requests through a local
-socket; only when you
-approve a plan into a new session does Cyclop start `claude` itself, which
-spends your Claude tokens like any session. The Trackpad tab reads where the
+socket. Cyclop starts `claude` itself in two cases, and both spend your Claude
+tokens like any session: when you approve a plan into a new session, and when you
+press **Write Summary**, which sends the text of that one meeting to Anthropic. To
+notice a call Cyclop asks macOS every two seconds which apps hold the microphone and
+play sound; it hears nothing and keeps none of it. The Trackpad tab reads where the
 fingers are and keeps none of it.
 
 What Cyclop keeps is in `~/Library/Application Support/Cyclop/` (`config.json`,

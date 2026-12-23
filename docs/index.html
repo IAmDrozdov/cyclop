@@ -43,7 +43,7 @@
       "downloadUrl": "https://github.com/akalikbergenov/cyclop/releases/latest",
       "installUrl": "https://github.com/akalikbergenov/cyclop/releases/latest",
       "softwareVersion": "0.8.3",
-      "fileSize": "17 MB",
+      "fileSize": "19 MB",
       "license": "https://opensource.org/licenses/MIT",
       "isAccessibleForFree": true,
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
@@ -58,7 +58,7 @@
         "Caffeine: keeps the Mac from sleeping, indefinitely or on a timer",
         "Currency conversion from a public rate table, refreshed hourly",
         "Teleprompter that scrolls a script under the camera",
-        "Meetings: records a call on two tracks and transcribes it on the Mac",
+        "Meetings: offers to record a call, records it on two tracks, transcribes it on the Mac and, by a button, has Claude write a summary",
         "Layout: retypes text typed in the wrong keyboard layout, ABC and Russian – PC",
         "To-Do: a list of tasks for each day, with reminders as macOS notifications",
         "Trackpad: edges that work as sliders for volume, brightness and keyboard light, and corners that work as buttons"
@@ -77,7 +77,7 @@
         {
           "@type": "Question",
           "name": "What permissions does Cyclop need?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Nothing is asked at launch; each request comes with the first press of the button that needs it. Start Recording in Meetings asks for the microphone and system audio recording, and the first Export for Downloads. The first reminder set in To-Do asks for notifications. Open in Claude on a session in Terminal or iTerm, or a plan handed off to a new terminal session, asks once to control that terminal. A file placed on the shelf from Downloads, Documents or the Desktop may make macOS ask when the shelf opens. Cyclop asks for no Accessibility and no Screen Recording." }
+          "acceptedAnswer": { "@type": "Answer", "text": "Nothing is asked at launch; each request comes with the first press of the button that needs it. Start Recording in Meetings, or Record when Cyclop offers to record a call, asks for the microphone and system audio recording, and the first Export for Downloads. The first reminder set in To-Do asks for notifications. Open in Claude on a session in Terminal or iTerm, or a plan handed off to a new terminal session, asks once to control that terminal. A file placed on the shelf from Downloads, Documents or the Desktop may make macOS ask when the shelf opens. Cyclop asks for no Accessibility and no Screen Recording." }
         },
         {
           "@type": "Question",
@@ -92,12 +92,12 @@
         {
           "@type": "Question",
           "name": "Does Cyclop send anything over the network?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No telemetry and no analytics. Everything stays on the machine. The only outgoing requests are Currency's exchange rates, refreshed every hour while the tab is on, and, once and by a button, the speech models of Meetings. The Agents tab listens on a local socket that only you can reach, and writes one entry into Claude Code's settings file only when you press a button; neither is a network connection. Only when you approve a plan into a new session does Cyclop start claude itself." }
+          "acceptedAnswer": { "@type": "Answer", "text": "No telemetry and no analytics. The only outgoing requests of its own are Currency's exchange rates, refreshed every hour while the tab is on, and, once and by a button, the speech models of Meetings. The text of a meeting goes to Anthropic only when you press Write Summary, through your own Claude Code; the sound never leaves the Mac. The Agents tab listens on a local socket that only you can reach, and writes one entry into Claude Code's settings file only when you press a button; neither is a network connection. Besides a summary, Cyclop starts claude itself only when you approve a plan into a new session." }
         },
         {
           "@type": "Question",
           "name": "What does Cyclop cost in memory and battery?",
-          "acceptedAnswer": { "@type": "Answer", "text": "A tab's background work, a poll, an observer or a timer, runs only while the tab is on a rail, so a tab switched off in Settings costs nothing. The Agents tab re-reads Claude Code's session files every five seconds while it is on. The application bundle is 17 MB." }
+          "acceptedAnswer": { "@type": "Answer", "text": "A tab's background work, a poll, an observer or a timer, runs only while the tab is on a rail, so a tab switched off in Settings costs nothing. The Agents tab re-reads Claude Code's session files every five seconds while it is on. The application bundle is 19 MB." }
         }
       ]
     }
@@ -198,7 +198,7 @@ footer a{color:var(--dim)}
 </figure>
 
 <div class="facts">
-  <div class="fact"><b>17 MB</b><span>app</span></div>
+  <div class="fact"><b>19 MB</b><span>app</span></div>
   <div class="fact"><b>12</b><span>tabs</span></div>
   <div class="fact"><b>1</b><span>package, for Meetings</span></div>
   <div class="fact"><b>0</b><span>permissions at launch</span></div>
@@ -239,11 +239,12 @@ footer a{color:var(--dim)}
     <div class="tab"><h3>Currency</h3><p>An amount on one side, the other currency on the other;
       type into either. The rates come from a public table, refreshed every hour and whenever the
       tab opens, and only while the tab is on.</p></div>
-    <div class="tab"><h3>Meetings</h3><p>Records a call on two tracks, the microphone and everything the
-      Mac plays, and writes the transcript on this Mac, with nothing sent anywhere. Your lines are
-      Me, the other side is Speaker, lettered A, B, C when several voices can be told apart, and the
-      language is detected for each stretch of the other side's speech. The audio is kept compressed,
-      and Export puts the transcript and the audio into Downloads.</p></div>
+    <div class="tab"><h3>Meetings</h3><p>Notices a call in a browser, Zoom or Slack and offers to record it,
+      then to finish. It records two tracks, the microphone and everything the Mac plays, and writes
+      the transcript on this Mac. Your lines are Me, the other side is Speaker, lettered A, B, C when
+      several voices can be told apart, and one meeting can mix languages. Press Write Summary and
+      Claude writes the topics, the decisions and who does what: only then does the text go to
+      Anthropic, and the sound never does.</p></div>
     <div class="tab"><h3>Teleprompter</h3><p>A script that scrolls under the camera at a speed you
       set. The notch is the one place on the screen a teleprompter belongs: the eyes stay on the
       lens instead of travelling to a window below it.</p></div>
@@ -272,17 +273,18 @@ footer a{color:var(--dim)}
   <table>
     <tr><th>One package</th><td>Swift, SwiftUI and AppKit, plus one package, FluidAudio, for the speech
       recognition of Meetings, and LocalVQE, an echo canceller built from source with CMake. About
-      14 000 lines of Swift.</td></tr>
+      20 000 lines of Swift.</td></tr>
     <tr><th>Nothing asked at launch</th><td>Each request comes with the first press of the button that
-      needs it: the microphone and system audio with Start Recording, control of Terminal or iTerm
+      needs it: the microphone and system audio with the first recording, control of Terminal or iTerm
       with Open in Claude on a terminal session. No Accessibility, no Screen Recording.</td></tr>
     <tr><th>Offline translation</th><td>Translation runs on the device through macOS's own
       framework. No API key, no account, nothing leaves the machine.</td></tr>
     <tr><th>Nothing collected</th><td>No telemetry, no analytics, no crash reporting. Two
-      kinds of outgoing request in the whole app: Currency's exchange rates, hourly while the tab
-      is on, and the speech models of Meetings, downloaded once by a button.</td></tr>
+      kinds of outgoing request of its own: Currency's exchange rates, hourly while the tab
+      is on, and the speech models of Meetings, downloaded once by a button. A meeting's text goes
+      to Anthropic only when you press Write Summary.</td></tr>
     <tr><th>Off means off</th><td>A tab switched off in Settings stops its poll, observer or timer
-      and costs nothing. The app is 17 MB on disk.</td></tr>
+      and costs nothing. The app is 19 MB on disk.</td></tr>
   </table>
   </div>
 </section>
@@ -314,7 +316,7 @@ cd cyclop &amp;&amp; ./Scripts/bundle.sh release</code></pre>
 
   <details><summary>What permissions does Cyclop need?</summary>
     <p>Nothing is asked at launch; each request comes with the first press of the button that needs
-    it. Start Recording in the Meetings tab asks for the microphone and for system audio recording,
+    it. Start Recording in the Meetings tab, or Record when Cyclop offers to record a call, asks for the microphone and for system audio recording,
     and the first Export for Downloads. The first reminder set in To-Do asks for notifications. Cyclop requests no Accessibility and no Screen Recording.
     The Agents tab asks once more: when you press Open in Claude on a session that runs in Terminal
     or iTerm, or hand an approved plan off to a new terminal session, macOS asks whether Cyclop may
@@ -329,14 +331,18 @@ cd cyclop &amp;&amp; ./Scripts/bundle.sh release</code></pre>
     nothing is collected.</p></details>
 
   <details><summary>Does it send anything anywhere?</summary>
-    <p>No telemetry and no analytics of any kind. The only outgoing requests in the whole app are Currency's
+    <p>No telemetry and no analytics of any kind. The only outgoing requests of its own are Currency's
     exchange rates, refreshed every hour while the tab is on, and the one-time download of the Meetings speech models, and everything else — clipboard, files,
-    snippets, scripts — stays on the machine.</p>
+    snippets, scripts, the sound of meetings — stays on the machine.</p>
+    <p>The one exception is yours to press: Write Summary in the Meetings window hands the text of
+    that one meeting to your own Claude Code, which sends it to Anthropic under the account named
+    beside the button.</p>
     <p>The Agents tab is not a network connection: it listens on a local socket that only you can
     reach, and writes one entry into Claude Code's settings file, only when you press Connect to
     Claude and with a copy of the file kept. SECURITY.md in the repository says what is left behind
-    if the app is deleted while connected. Only when you approve a plan into a new session does
-    Cyclop start <code>claude</code> itself, which spends your Claude tokens like any session.</p></details>
+    if the app is deleted while connected. Besides a summary, Cyclop starts
+    <code>claude</code> itself only when you approve a plan into a new session; both spend your Claude
+    tokens like any session.</p></details>
 
   <details><summary>Why does macOS say the app cannot be verified?</summary>
     <p>A release should not: it is signed with a Developer ID and notarised by Apple. A build of your

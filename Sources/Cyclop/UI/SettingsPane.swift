@@ -18,6 +18,7 @@ struct SettingsPane: View {
     @State private var allDisplays = NotchGeometry.showsOnAllDisplays
     @State private var fullSizeNotch = NotchGeometry.drawsFullSizeNotch
     @State private var openPanelForRequests = ConfigStore.shared.openPanelForRequests
+    @State private var offerCallRecording = ConfigStore.shared.offerCallRecording
     @State private var notchDepth = NotchGeometry.notchDepth
     @State private var notchDwell = NotchGeometry.notchDwell
     @State private var watchScreenshotFolder = false
@@ -42,6 +43,7 @@ struct SettingsPane: View {
             allDisplays = NotchGeometry.showsOnAllDisplays
             fullSizeNotch = NotchGeometry.drawsFullSizeNotch
             openPanelForRequests = ConfigStore.shared.openPanelForRequests
+            offerCallRecording = ConfigStore.shared.offerCallRecording
             planDefaults = PlanChoice(ConfigStore.shared.planApproval)
             notchDepth = NotchGeometry.notchDepth
             notchDwell = NotchGeometry.notchDwell
@@ -173,6 +175,14 @@ struct SettingsPane: View {
                         }
                     }
 
+                    section(localized("Meetings")) {
+                        toggleRow(
+                            symbol: "phone.fill",
+                            title: localized("Offer to Record Calls"),
+                            isOn: offerCallRecordingBinding
+                        )
+                    }
+
                     // Shown with the tab hidden too: the entry in Claude's settings is removed from here.
                     section(localized("Agents")) { claudeRows }
                 }
@@ -284,6 +294,16 @@ struct SettingsPane: View {
                 planDefaults[keyPath: keyPath] = $0
                 ConfigStore.shared.planApproval = planDefaults.config
             })
+    }
+
+    private var offerCallRecordingBinding: Binding<Bool> {
+        Binding(
+            get: { offerCallRecording },
+            set: { wants in
+                offerCallRecording = wants
+                vm.setOffersCallRecording(wants)
+            }
+        )
     }
 
     private var openPanelForRequestsBinding: Binding<Bool> {

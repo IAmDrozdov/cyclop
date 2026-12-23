@@ -74,9 +74,12 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
+mkdir -p "$APP/Contents/Resources/Licenses"
+cp "$ROOT"/Resources/Licenses/* "$APP/Contents/Resources/Licenses/"
+
 LOCALVQE="$ROOT/.build/localvqe"
 if [ "${CYCLOP_SKIP_LOCALVQE:-}" != "1" ]; then
-    mkdir -p "$APP/Contents/Frameworks" "$APP/Contents/Resources/Models" "$APP/Contents/Resources/Licenses"
+    mkdir -p "$APP/Contents/Frameworks" "$APP/Contents/Resources/Models"
     cp "$LOCALVQE/lib/liblocalvqe.dylib" "$APP/Contents/Frameworks/"
     cp "$LOCALVQE"/model/*.gguf "$APP/Contents/Resources/Models/"
     cp "$LOCALVQE"/licenses/* "$APP/Contents/Resources/Licenses/"

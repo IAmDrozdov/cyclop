@@ -24,19 +24,19 @@
     {"heading": "Caffeine", "heading_ru": "Кофеин", "paths": ["{svc}/CaffeineStore.swift", "{ui}/CaffeinePane.swift"]},
     {"heading": "Currency", "heading_ru": "Валюта", "paths": ["{svc}/CurrencyStore.swift", "{ui}/CurrencyPane.swift"]},
     {"heading": "Teleprompter", "heading_ru": "Телесуфлёр", "paths": ["{svc}/TeleprompterStore.swift", "{ui}/TeleprompterPane.swift", "{svc}/DebouncedWrite.swift"]},
-    {"heading": "Meetings", "heading_ru": "Встречи", "paths": ["{svc}/Meetings/", "{ui}/MeetingsPane.swift", "Scripts/build-localvqe.sh"]},
+    {"heading": "Meetings", "heading_ru": "Встречи", "paths": ["{svc}/Meetings/", "{ui}/MeetingsPane.swift", "{ui}/MeetingsWindowView.swift", "{ui}/SummaryView.swift", "{ui}/MeetingText.swift", "{src}/App/MeetingsWindow.swift", "{src}/Notch/OfferPanel.swift", "Scripts/build-localvqe.sh"]},
     {"heading": "Layout", "heading_ru": "Раскладка", "paths": ["{svc}/KeyboardLayout.swift", "{ui}/KeyboardLayoutPane.swift"]},
     {"heading": "To-Do", "heading_ru": "Дела", "paths": ["{svc}/TodoStore.swift", "{svc}/ReminderPort.swift", "{ui}/TodoPane.swift", "Sources/Cyclop/App/ReminderCenter.swift"]},
     {"heading": "Trackpad", "heading_ru": "Трекпад", "paths": ["{svc}/Trackpad/", "{ui}/TrackpadPane.swift", "{ui}/TrackpadPicture.swift", "{src}/Notch/NoticePanel.swift"]},
     {"heading": "Permissions", "heading_ru": "Разрешения", "paths": ["Scripts/bundle.sh", "Resources/Cyclop.entitlements", "SECURITY.md", "{svc}/Claude/ClaudeOpener.swift", "{svc}/Claude/ClaudeSettingsEdit.swift", "{svc}/Claude/ClaudeSettingsFile.swift", "{svc}/Meetings/MeetingRecorder.swift", "{svc}/Meetings/MeetingStore.swift", "{svc}/ShelfStore.swift"]},
-    {"heading": "What stays on this Mac", "heading_ru": "Что остаётся на этом Mac", "paths": ["{svc}/Support.swift", "{svc}/ConfigStore.swift", "{svc}/ScreenshotVault.swift", "{svc}/CurrencyStore.swift", "{svc}/Meetings/ParakeetEngine.swift", "{svc}/Meetings/SpeechModels.swift", "{svc}/Claude/ClaudeListener.swift", "SECURITY.md"]},
+    {"heading": "What stays on this Mac", "heading_ru": "Что остаётся на этом Mac", "paths": ["{svc}/Support.swift", "{svc}/ConfigStore.swift", "{svc}/ScreenshotVault.swift", "{svc}/CurrencyStore.swift", "{svc}/Meetings/ParakeetEngine.swift", "{svc}/Meetings/SpeechModels.swift", "{svc}/Meetings/SummaryWriter.swift", "{svc}/Claude/ClaudeListener.swift", "SECURITY.md"]},
     {"heading": "Install", "heading_ru": "Установка", "paths": [".github/workflows/release.yml", "Scripts/notarize.sh"]},
     {"heading": "Build from source", "heading_ru": "Сборка из исходников", "paths": ["Scripts/bundle.sh", "Scripts/sdk.sh", "Scripts/build-localvqe.sh", "Scripts/test.sh", "Scripts/check-strings.py", "Package.swift", "Package.resolved"]},
     {"heading": "Images and releases", "heading_ru": "Образы и релизы", "paths": ["Scripts/dmg.sh", "Scripts/release.sh", "Scripts/version"]},
     {"heading": "How it works", "heading_ru": "Как это устроено", "paths": ["docs/architecture.md", "docs/architecture.ru.md", "CONTEXT.md", "docs/adr/", "{skill}/shoot.sh"]},
     {"heading": "Contributing", "heading_ru": "Участие", "paths": ["CONTRIBUTING.md", "SECURITY.md"]},
     {"heading": "Thanks", "heading_ru": "Спасибо", "paths": [".github/FUNDING.yml"]},
-    {"heading": "Licence", "heading_ru": "Лицензия", "paths": ["LICENSE"]}
+    {"heading": "Licence", "heading_ru": "Лицензия", "paths": ["LICENSE", "Resources/Licenses/"]}
   ],
   "pictures": [
     {"file": "claude-request.png", "kind": "tall", "scene": "claude-request", "paths": ["{ui}/ClaudePane.swift", "{svc}/Claude/ClaudeRequest.swift", "{svc}/Claude/ClaudeStore.swift", "{svc}/Claude/ClaudeListener.swift", "{svc}/Claude/ClaudeRelay.swift"]},
@@ -49,6 +49,7 @@
     {"file": "currency.png", "kind": "short", "scene": "currency", "paths": ["{ui}/CurrencyPane.swift", "{svc}/CurrencyStore.swift"]},
     {"file": "teleprompter.png", "kind": "tall", "scene": "teleprompter", "paths": ["{ui}/TeleprompterPane.swift", "{svc}/TeleprompterStore.swift"]},
     {"file": "meetings.png", "kind": "short", "scene": "meetings", "paths": ["{ui}/MeetingsPane.swift", "{svc}/Meetings/"]},
+    {"file": "summary.png", "kind": "window", "scene": "summary", "paths": ["{ui}/SummaryView.swift", "{ui}/MeetingsWindowView.swift", "{src}/App/MeetingsWindow.swift", "{svc}/Meetings/MeetingSummary.swift", "{svc}/Meetings/SummaryStore.swift"]},
     {"file": "layout.png", "kind": "short", "scene": "layout", "paths": ["{ui}/KeyboardLayoutPane.swift", "{svc}/KeyboardLayout.swift"]},
     {"file": "todo.png", "kind": "short", "scene": "todo", "paths": ["{ui}/TodoPane.swift", "{svc}/TodoStore.swift"]},
     {"file": "trackpad.png", "kind": "tall", "scene": "trackpad", "paths": ["{ui}/TrackpadPane.swift", "{ui}/TrackpadPicture.swift", "{svc}/Trackpad/TrackpadStore.swift"]}

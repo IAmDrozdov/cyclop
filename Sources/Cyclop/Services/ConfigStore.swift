@@ -140,6 +140,7 @@ final class ConfigStore: ObservableObject {
         var notch = Notch()
         var caffeine = Caffeine()
         var openPanelForRequests = true
+        var offerCallRecording = true
         var rails = Rails()
         var railIconSize: Double = 24
         var planApproval = PlanApproval()
@@ -164,6 +165,7 @@ final class ConfigStore: ObservableObject {
             notch = try c.decodeIfPresent(Notch.self, forKey: .notch) ?? d.notch
             caffeine = try c.decodeIfPresent(Caffeine.self, forKey: .caffeine) ?? d.caffeine
             openPanelForRequests = try c.decodeIfPresent(Bool.self, forKey: .openPanelForRequests) ?? d.openPanelForRequests
+            offerCallRecording = try c.decodeIfPresent(Bool.self, forKey: .offerCallRecording) ?? d.offerCallRecording
             rails = try c.decodeIfPresent(Rails.self, forKey: .rails) ?? d.rails
             railIconSize = try c.decodeIfPresent(Double.self, forKey: .railIconSize) ?? d.railIconSize
             planApproval = try c.decodeIfPresent(PlanApproval.self, forKey: .planApproval) ?? d.planApproval
@@ -279,6 +281,12 @@ final class ConfigStore: ObservableObject {
     var openPanelForRequests: Bool {
         get { value.openPanelForRequests }
         set { value.openPanelForRequests = newValue; persist() }
+    }
+
+    /// Whether Cyclop notices calls and offers to record them. On by default; older files lack the key.
+    var offerCallRecording: Bool {
+        get { value.offerCallRecording }
+        set { value.offerCallRecording = newValue; persist() }
     }
 
     /// Tabs switched off in Settings (#80), by `Tab.rawValue`. Kept as the set

@@ -41,6 +41,7 @@ final class MeetingStore: ObservableObject {
     private var downloadTask: Task<Void, Never>?
     private var isStarted = false
     private var compressionTried: Set<String> = []
+    private var searchTexts: [Meeting.ID: String] = [:]
     private var activity: NSObjectProtocol?
     private var sleepObserver: NSObjectProtocol?
     private var capture: MeetingCapturing?
@@ -114,7 +115,9 @@ final class MeetingStore: ObservableObject {
             systemSilent: meta.systemSilent ?? false,
             audioReady: !fm.fileExists(atPath: url.appendingPathComponent(MeetingFile.mic).path)
                 && !fm.fileExists(atPath: url.appendingPathComponent(MeetingFile.system).path)
-                || fm.fileExists(atPath: url.appendingPathComponent(MeetingFile.audio).path)
+                || fm.fileExists(atPath: url.appendingPathComponent(MeetingFile.audio).path),
+            summary: (try? String(contentsOf: url.appendingPathComponent(MeetingFile.summary), encoding: .utf8))
+                .flatMap(MeetingSummary.init(markdown:))
         )
     }
 
@@ -289,7 +292,7 @@ final class MeetingStore: ObservableObject {
 
     // MARK: - Export and delete
 
-    /// A folder in Downloads named for the meeting with its transcript and audio; Finder shows it.
+    /// A folder in Downloads named for the meeting with its transcript, audio and summary; Finder shows it.
     @discardableResult
     func export(_ meeting: Meeting) -> URL? {
         // A transcript with the audio still being compressed is not yet a whole meeting.
@@ -304,7 +307,7 @@ final class MeetingStore: ObservableObject {
         }
         do {
             try fm.createDirectory(at: target, withIntermediateDirectories: true)
-            for name in [MeetingFile.transcript, MeetingFile.audio] {
+            for name in [MeetingFile.transcript, MeetingFile.audio, MeetingFile.summary] {
                 let source = meeting.folder.appendingPathComponent(name)
                 if fm.fileExists(atPath: source.path) {
                     try fm.copyItem(at: source, to: target.appendingPathComponent(name))
@@ -318,11 +321,15 @@ final class MeetingStore: ObservableObject {
         return target
     }
 
-    /// Moves the meeting to the Trash; a recording or a meeting being transcribed stays.
+    /// A recording or a meeting being transcribed stays, and so does a ready one while the queue may be compressing it.
+    func canDelete(_ meeting: Meeting) -> Bool {
+        meeting.state != .recording && meeting.state != .processing && (processingTask == nil || meeting.state != .ready)
+    }
+
+    /// Moves the meeting to the Trash.
     @discardableResult
     func delete(_ meeting: Meeting) -> Bool {
-        guard meeting.state != .recording, meeting.state != .processing, processingTask == nil || meeting.state != .ready
-        else { return false }
+        guard canDelete(meeting) else { return false }
         guard (try? FileManager.default.trashItem(at: meeting.folder, resultingItemURL: nil)) != nil else {
             return false
         }
@@ -346,10 +353,52 @@ final class MeetingStore: ObservableObject {
         )
     }
 
+    /// The same transcript line by line, for a view that lays it out itself.
+    func transcriptLines(of meeting: Meeting) -> [TranscriptLine]? {
+        guard meeting.state == .ready,
+            let data = try? Data(contentsOf: meeting.folder.appendingPathComponent(MeetingFile.transcriptData))
+        else { return nil }
+        return (try? MeetingMeta.decoder.decode(TranscriptFile.self, from: data))?.segments
+    }
+
+    /// The journal narrowed to meetings whose transcript or summary holds the text, whatever its case. Blank text narrows nothing.
+    func meetings(matching query: String) -> [Meeting] {
+        let wanted = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !wanted.isEmpty else { return meetings }
+        return meetings.filter { meeting in
+            meeting.summary?.contains(wanted) == true
+                || searchText(of: meeting)?.range(of: wanted, options: .caseInsensitive) != nil
+        }
+    }
+
+    /// Read once per launch: a written transcript does not change.
+    private func searchText(of meeting: Meeting) -> String? {
+        if let known = searchTexts[meeting.id] { return known }
+        guard let lines = transcriptLines(of: meeting) else { return nil }
+        let text = lines.map(\.text).joined(separator: " ")
+        searchTexts[meeting.id] = text
+        return text
+    }
+
     func copyTranscript(of meeting: Meeting) {
-        guard let text = transcriptText(of: meeting) else { return }
+        copy(transcriptText(of: meeting))
+    }
+
+    func copySummary(of meeting: Meeting) {
+        copy(meeting.summary?.markdown)
+    }
+
+    private func copy(_ text: String?) {
+        guard let text else { return }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
+    }
+
+    /// Puts a written summary into the meeting's folder. Throws when the meeting is gone.
+    func save(_ summary: MeetingSummary, of meeting: Meeting) throws {
+        try Data(summary.markdown.utf8)
+            .write(to: meeting.folder.appendingPathComponent(MeetingFile.summary), options: .atomic)
+        reload()
     }
 
     private func readMeta(at url: URL) -> MeetingMeta? {

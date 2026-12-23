@@ -209,7 +209,7 @@ struct NotchContentView: View {
         case .teleprompter:
             TeleprompterPane(prompter: vm.teleprompter, wantsKeyboard: $panel.wantsKeyboard)
         case .meetings:
-            MeetingsPane(store: vm.meetings)
+            MeetingsPane(store: vm.meetings, open: { vm.onOpenMeetings?($0) })
         case .keyboardLayout:
             KeyboardLayoutPane(wantsKeyboard: $panel.wantsKeyboard)
         case .todo:

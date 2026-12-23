@@ -1,6 +1,6 @@
 #!/bin/bash
 # Shoots the README pictures from the demo build: one PNG per scene, cropped to the panel body.
-# Usage: shoot.sh [--no-build] [--out DIR] [scene...]   (default: every scene, out .local/readme/shots)
+# Usage: shoot.sh [--no-build] [--out DIR] [--lang CODE] [scene...]   (default: every scene, out .local/readme/shots, en)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -9,17 +9,22 @@ EXE="$APP/Contents/MacOS/Cyclop"
 DOMAIN="com.cyclop.app.demo"
 OUT="$ROOT/.local/readme/shots"
 BUILD=1
+LANGUAGE=en
 MAX_BYTES=300000
 
-# name:tab[:request]. The request scene sends one permission request through the real hook relay.
+# name:tab[:request|scene]. The request scene sends one permission request through the real hook relay;
+# any other third word is a Demo.Scene, whose own window is shot instead of the panel.
 ALL_SCENES=(claude-request:claude:request shelf:shelf clipboard:clipboard snippets:snippets translate:translate
-    caffeine:caffeine currency:currency teleprompter:teleprompter meetings:meetings layout:keyboardLayout todo:todo trackpad:trackpad claude:claude)
+    caffeine:caffeine currency:currency teleprompter:teleprompter meetings:meetings layout:keyboardLayout todo:todo trackpad:trackpad claude:claude
+    offer-record:meetings:offer-record offer-finish:meetings:offer-finish offer-transcript:meetings:offer-transcript
+    meetings-window:meetings:meetings-window summary-offer:meetings:summary-offer summary:meetings:summary)
 
 SCENES=()
 while [ $# -gt 0 ]; do
     case "$1" in
         --no-build) BUILD=0 ;;
         --out) OUT="$2"; shift ;;
+        --lang) LANGUAGE="$2"; shift ;;
         -h|--help) sed -n 2,3p "$0"; exit 0 ;;
         *) SCENES+=("$1") ;;
     esac
@@ -96,10 +101,12 @@ wait_for() {  # file, seconds
 json() { /usr/bin/python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' "$@"; }
 
 shoot() {
-    local name="$1" tab="$2" request="${3:-}"
+    local name="$1" tab="$2" request="${3:-}" demo_scene=""
+    [ "$request" = request ] || { demo_scene="$request"; request=""; }
     rm -f "$DEMO/ready.json" "$DEMO/request.ready"
     CYCLOP_DEMO_DIR="$DEMO" CYCLOP_DEMO_TAB="$tab" CYCLOP_CLAUDE_SETTINGS="$DEMO/claude/settings.json" \
-        "$EXE" -AppleLanguages '(en)' -AppleLocale en_US >"$DEMO/app.log" 2>&1 &
+        ${demo_scene:+env CYCLOP_DEMO_SCENE="$demo_scene"} \
+        "$EXE" -AppleLanguages "($LANGUAGE)" -AppleLocale en_US >"$DEMO/app.log" 2>&1 &
     APP_PID=$!
     # The first launch records and transcribes the demo meetings before it opens.
     wait_for "$DEMO/ready.json" 120 || die "$name: the panel did not report ready in time"

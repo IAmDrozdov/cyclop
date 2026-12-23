@@ -130,6 +130,8 @@ final class NotchPanel: NSPanel {
         isMovable = false
         isMovableByWindowBackground = false
         hidesOnDeactivate = false
+        // ⌘H is for the Meetings window; the notch is not part of what it hides.
+        canHide = false
         ignoresMouseEvents = false
         acceptsMouseMovedEvents = true
         isReleasedWhenClosed = false
