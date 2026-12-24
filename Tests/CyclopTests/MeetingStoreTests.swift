@@ -71,7 +71,8 @@ struct MeetingStoreTests {
         capture: FakeCapture = FakeCapture(),
         engine: FakeEngine = FakeEngine(),
         dates: [Date] = [],
-        defaults: UserDefaults = .standard
+        defaults: UserDefaults = .standard,
+        sleepNotices: NotificationCenter = NotificationCenter()  // свой у каждого: тесты идут параллельно
     ) throws -> (store: MeetingStore, folder: URL) {
         let downloads = URL(fileURLWithPath: NSTemporaryDirectory())
             .appendingPathComponent("cyclop-downloads-\(UUID().uuidString)", isDirectory: true)
@@ -87,7 +88,8 @@ struct MeetingStoreTests {
             engine: engine,
             now: { queue.isEmpty ? Date() : queue.removeFirst() },
             reveal: { _ in },  // тест не должен открывать Finder
-            defaults: defaults
+            defaults: defaults,
+            sleepNotices: sleepNotices
         )
         return (store, folder)
     }
@@ -382,10 +384,11 @@ struct MeetingStoreTests {
 
     @Test func theMacGoingToSleepEndsTheRecordingAndKeepsIt() async throws {
         let capture = FakeCapture()
-        let (store, _) = try Self.makeStore(capture: capture)
+        let notices = NotificationCenter()
+        let (store, _) = try Self.makeStore(capture: capture, sleepNotices: notices)
 
         await store.startRecording()
-        NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.willSleepNotification, object: nil)
+        notices.post(name: NSWorkspace.willSleepNotification, object: nil)
         try? await Task.sleep(for: .milliseconds(50))
 
         #expect(capture.stopped)

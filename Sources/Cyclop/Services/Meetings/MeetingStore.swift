@@ -37,6 +37,8 @@ final class MeetingStore: ObservableObject {
     private let engine: SpeechEngine
     private let reveal: ([URL]) -> Void
     private let defaults: UserDefaults
+    /// Where macOS says that the Mac is about to sleep.
+    private let sleepNotices: NotificationCenter
     private var processingTask: Task<Void, Never>?
     private var downloadTask: Task<Void, Never>?
     private var isStarted = false
@@ -54,9 +56,11 @@ final class MeetingStore: ObservableObject {
         engine: SpeechEngine = ParakeetEngine(),
         now: @escaping () -> Date = Date.init,
         reveal: @escaping ([URL]) -> Void = { NSWorkspace.shared.activateFileViewerSelecting($0) },
-        defaults: UserDefaults = .standard
+        defaults: UserDefaults = .standard,
+        sleepNotices: NotificationCenter = NSWorkspace.shared.notificationCenter
     ) {
         self.defaults = defaults
+        self.sleepNotices = sleepNotices
         keepTracks = defaults.bool(forKey: Self.keepTracksKey)
         self.folder = folder
         self.downloads = downloads
@@ -198,7 +202,7 @@ final class MeetingStore: ObservableObject {
         activity = ProcessInfo.processInfo.beginActivity(
             options: [.userInitiated, .idleSystemSleepDisabled], reason: "Recording a meeting"
         )
-        sleepObserver = NSWorkspace.shared.notificationCenter.addObserver(
+        sleepObserver = sleepNotices.addObserver(
             forName: NSWorkspace.willSleepNotification, object: nil, queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.stopRecording() }
@@ -208,7 +212,7 @@ final class MeetingStore: ObservableObject {
     private func releaseAwake() {
         if let activity { ProcessInfo.processInfo.endActivity(activity) }
         activity = nil
-        if let sleepObserver { NSWorkspace.shared.notificationCenter.removeObserver(sleepObserver) }
+        if let sleepObserver { sleepNotices.removeObserver(sleepObserver) }
         sleepObserver = nil
     }
 
