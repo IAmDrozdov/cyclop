@@ -200,20 +200,28 @@ does switching the tab off.
 
 ### Dota 2
 
-<img src="docs/images/readme/dota.png" alt="The Dota 2 tab during a search: Searching for a match, the time it has taken so far and a Stop button" width="644">
+<img src="docs/images/readme/dota.png" alt="The Dota 2 tab during a search: Searching for a match, the time it has taken so far, the mode with the three chosen heroes and a Stop button" width="644">
 
-**Find Match** opens Dota 2 if it is closed, starts a Ranked search and accepts the
-match when it is found. The work is done by [dota-autoq](dota-autoq/README.md), a
+**Find Match** opens Dota 2 if it is closed, starts a Ranked or Turbo search, whichever
+the switch says, and accepts the match when it is found. The work is done by [dota-autoq](dota-autoq/README.md), a
 service in this repository that macOS runs beside Cyclop, so that a full-screen game
 does not slow it down. It is installed apart, once: `cd dota-autoq && uv run autoq
 install-agent`, with Screen Recording and Accessibility for its Python. Without it the
 button only says that the service is not answering. The tab shows how far the search has come, and **Stop**
 ends it while it is in the queue: a found match is never declined.
 
+Three slots take the heroes you want, the most wanted first: a click on one shows every
+hero, and typing finds one by name, by initials (`cm`) or in the wrong keyboard layout.
+On your turn the service picks the first of them who is neither banned nor taken, and a
+random hero when all three are gone. It leaves the ban vote to you. With no heroes chosen
+you pick yourself. A hero your own hero grid does not show cannot be found by the service
+and counts as gone.
+
 The panel folds after the press. During a search nothing of Cyclop comes out over the
 game by itself, and while the service is clicking the panel does not open under the
-pointer either. A notification with a sound says that the match is accepted, or why the
-search ended. Keep Dota on screen: on a hidden desktop the service cannot see it.
+pointer either. A notification with a sound says that the match is accepted, which
+hero is picked, or why the search ended. Keep Dota on screen: on a hidden desktop the
+service cannot see it.
 
 ## Permissions
 

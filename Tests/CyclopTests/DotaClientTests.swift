@@ -90,17 +90,39 @@ struct DotaClientTests {
         {"session_id":"abc","seq":2,"from_state":"start_search","to_state":"queueing","at":"2026-12-23T19:55:00.5Z","trigger":"screen:queue_searching","frame":"/x.png","detail":null}]}
         """
 
-    @Test func theStartSendsThePresetTheSourceAndTheTokenAndNoRehearsal() async throws {
+    @Test func theStartSendsThePresetTheSourceTheHeroesAndTheTokenAndNoRehearsal() async throws {
         let port = Stub.port(answering: .init(status: 201, body: Self.running))
-        let session = try await Self.client(port: port).start(DotaSearch())
+        let search = DotaSearch(preset: "turbo", heroList: ["axe", "zuus"])
+        let session = try await Self.client(port: port).start(search)
         #expect(session.state == .queueing)
         #expect(session.queuedAt == DotaWire.date("2026-12-23T19:55:00.500000Z"))
         let sent = try #require(Stub.requests(to: port).first)
         #expect(sent.request.url?.absoluteString == "http://127.0.0.1:\(port)/session")
         #expect(sent.request.httpMethod == "POST")
         #expect(sent.request.value(forHTTPHeaderField: "Authorization") == "Bearer token-of-\(port)")
-        let body = try #require(try JSONSerialization.jsonObject(with: Data(sent.body.utf8)) as? [String: String])
-        #expect(body == ["preset": "ranked", "source": "live"])
+        let body = try #require(try JSONSerialization.jsonObject(with: Data(sent.body.utf8)) as? NSDictionary)
+        #expect(body == ["preset": "turbo", "source": "live", "hero_list": ["axe", "zuus"]])
+    }
+
+    /// Без героев уходит пустой список, а не пропуск: пропуск значил бы список из конфига сервиса.
+    @Test func noHeroesAreSentAsAnEmptyList() throws {
+        let body = String(decoding: try DotaWire.encoder().encode(DotaSearch()), as: UTF8.self)
+        #expect(body.contains(#""hero_list":[]"#))
+    }
+
+    @Test func theDraftIsReadFromTheSession() throws {
+        let body = """
+            {"id":"abc","preset":"turbo","mode":"turbo","hero_list":["axe","zuus"],"pick_timing":"early","source":"live","rehearsal":false,
+            "state":"picking","started_at":"2026-12-24T19:54:58Z","ended_at":null,"outcome":null,"transitions":[
+            {"session_id":"abc","seq":6,"from_state":"accepted","to_state":"drafting","at":"2026-12-24T19:55:00Z","trigger":"screen:in_match","frame":null,"detail":null},
+            {"session_id":"abc","seq":7,"from_state":"drafting","to_state":"picking","at":"2026-12-24T19:56:00Z","trigger":"turn","frame":null,"detail":"Axe"}]}
+            """
+        let session = try DotaWire.decoder().decode(DotaSession.self, from: Data(body.utf8))
+        #expect(session.mode == "turbo")
+        #expect(session.heroList == ["axe", "zuus"])
+        #expect(session.picksHero)
+        #expect(session.state == .picking)
+        #expect(session.pick?.detail == "Axe")
     }
 
     @Test func theCancelWaitsAtLeastAMinute() async throws {
@@ -140,8 +162,8 @@ struct DotaClientTests {
     }
 
     @Test func aStateAndAnOutcomeOfANewerServiceAreNotAnError() throws {
-        let text = Self.running.replacingOccurrences(of: #""state":"queueing""#, with: #""state":"drafting""#)
-            .replacingOccurrences(of: #""outcome":null"#, with: #""outcome":"picked""#)
+        let text = Self.running.replacingOccurrences(of: #""state":"queueing""#, with: #""state":"recovering""#)
+            .replacingOccurrences(of: #""outcome":null"#, with: #""outcome":"abandoned""#)
         let session = try DotaWire.decoder().decode(DotaSession.self, from: Data(text.utf8))
         #expect(session.state == .unknown)
         #expect(session.outcome == .unknown)

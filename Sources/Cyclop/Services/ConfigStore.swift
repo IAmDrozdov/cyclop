@@ -130,6 +130,25 @@ final class ConfigStore: ObservableObject {
         }
     }
 
+    /// The Dota 2 tab: the mode, and three hero keys with "" for an empty slot. See `DotaSettings`.
+    struct Dota: Codable, Equatable {
+        var mode = "ranked"
+        var heroes: [String] = []
+
+        init(mode: String = "ranked", heroes: [String] = []) {
+            self.mode = mode
+            self.heroes = heroes
+        }
+
+        /// Same reason as `File.init(from:)`: a hand edit may keep one key.
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            let d = Dota()
+            mode = try c.decodeIfPresent(String.self, forKey: .mode) ?? d.mode
+            heroes = try c.decodeIfPresent([String].self, forKey: .heroes) ?? d.heroes
+        }
+    }
+
     private struct File: Codable, Equatable {
         var showOnAllDisplays = true
         var saveClipboardImages = true
@@ -145,6 +164,7 @@ final class ConfigStore: ObservableObject {
         var railIconSize: Double = 24
         var planApproval = PlanApproval()
         var trackpad = Trackpad()
+        var dota = Dota()
 
         init() {}
 
@@ -170,6 +190,7 @@ final class ConfigStore: ObservableObject {
             railIconSize = try c.decodeIfPresent(Double.self, forKey: .railIconSize) ?? d.railIconSize
             planApproval = try c.decodeIfPresent(PlanApproval.self, forKey: .planApproval) ?? d.planApproval
             trackpad = try c.decodeIfPresent(Trackpad.self, forKey: .trackpad) ?? d.trackpad
+            dota = try c.decodeIfPresent(Dota.self, forKey: .dota) ?? d.dota
         }
     }
 
@@ -319,6 +340,12 @@ final class ConfigStore: ObservableObject {
     var trackpad: Trackpad {
         get { value.trackpad }
         set { value.trackpad = newValue; isDirty = true }
+    }
+
+    /// The Dota 2 tab: what the next search asks for.
+    var dota: Dota {
+        get { value.dota }
+        set { value.dota = newValue; persist() }
     }
 
     // MARK: - Migration

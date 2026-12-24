@@ -2,17 +2,21 @@
 
 import asyncio
 import logging
+import random
 import uuid
 from collections.abc import Awaitable, Callable, Collection
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
-from autoq.actuation import ActionNotConfirmed, Actuation
+from autoq.actuation import ActionNotConfirmed, Actuation, TurnOver
 from autoq.clock import Clock
 from autoq.events import EventBus
+from autoq.heroes import catalogue
 from autoq.history import HistoryStore
 from autoq.perception import NO_FRAME, NO_WINDOW, Observation, Perception, ScreenState
+from autoq.perception.draft import Phase
 from autoq.perception.layout import Point
+from autoq.planner import Choose, HeroPlan
 from autoq.session import Outcome, SessionSettings, SessionState, Transition
 
 log = logging.getLogger(__name__)
@@ -39,6 +43,20 @@ CLOSED_S = 30.0
 """Dota without a window for this long is closed, and its queue is gone with it."""
 BLIND_WARN_S = 10.0
 """Not seeing Dota for this long is logged: a match found now would be missed."""
+DRAFT_WATCH_S = 600.0
+"""From a started match to its draft's end at the latest: loading, bans and three rounds."""
+DRAFT_LOOK_S = 1.0
+"""Between looks at a draft; a change is confirmed after the confirm interval."""
+DRAFT_GONE_S = 10.0
+"""With a hero picked, no draft on screen for this long means the game is on."""
+DRAFT_LOST_S = 90.0
+"""Without one, the draft cannot be read and the owner has to pick."""
+HIDDEN_S = 5.0
+"""With a hero to pick, a match out of sight for this long is brought back to the front."""
+SHOW_AGAIN_S = 30.0
+"""Between tries to bring it back."""
+PICK_FAILURES = 3
+"""Picks that went wrong before the session gives up and calls the owner."""
 MENU = frozenset({ScreenState.MAIN_MENU, ScreenState.PLAY_PANEL})
 DIALOG = frozenset({ScreenState.MATCH_FOUND, ScreenState.WAITING_FOR_PLAYERS})
 
@@ -80,6 +98,10 @@ class _Run:
     blind_since: datetime | None = None
     blind_logged: bool = False
     closed_since: datetime | None = None
+    raised_at: datetime | None = None
+    """When a hidden Dota was last brought to the front."""
+    picked: str | None = None
+    """The owner's hero as the draft last showed it."""
     task: asyncio.Task[None] | None = field(default=None, repr=False)
 
 
@@ -93,6 +115,7 @@ class Orchestrator:
         look_interval: float,
         confirm_interval: float,
         max_queue: float = 45 * 60.0,
+        choose: Choose = random.choice,
     ) -> None:
         self._history = history
         self._bus = bus
@@ -100,6 +123,7 @@ class Orchestrator:
         self._look_interval = look_interval
         self._confirm_interval = confirm_interval
         self._max_queue = max_queue
+        self._choose = choose
         self._state = SessionState.IDLE
         self._run: _Run | None = None
         self._command_lock = asyncio.Lock()
@@ -355,37 +379,180 @@ class Orchestrator:
                 return seen
             now = self._clock.now()
             if self._closed(run):
-                self._end(run, started, "dota_closed", seen.frame)
+                self._end_unwatched(run, started, "dota_closed", seen.frame, "Dota was closed")
                 return None
             hidden = NO_FRAME in seen.facts
+            if started is Outcome.ACCEPTED and run.settings.hero_list:
+                await self._keep_in_sight(run)
             if hidden or seen.screen in DIALOG or seen.screen is ScreenState.QUEUE_SEARCHING:
                 away_since = None
             else:
                 away_since = away_since or now
                 if (now - away_since).total_seconds() >= STARTED_AFTER_S:
-                    self._match_left(run, seen, started)
-                    return None
+                    return await self._match_left(run, seen, started)
             if confirmed and seen.screen is ScreenState.IN_MATCH:
-                self._match_left(run, seen, started)
-                return None
+                return await self._match_left(run, seen, started)
             if confirmed and not hidden and seen.screen is not ScreenState.MATCH_FOUND:
                 dialog_gone = True
             if now >= give_up_at and (not hidden or now >= (run.cancel_at or now)):
                 detail = "Dota was out of sight; whether the match started is unknown"
-                self._end(
-                    run, started, "match_watch_timeout", seen.frame, detail if hidden else None
-                )
+                why = detail if hidden else None
+                self._end_unwatched(run, started, "match_watch_timeout", seen.frame, why)
                 return None
             await self._pause(run, previous, seen.screen)
             previous = seen.screen
 
-    def _match_left(self, run: _Run, seen: Observation, started: Outcome) -> None:
+    def _end_unwatched(
+        self, run: _Run, started: Outcome, trigger: str, frame: str | None, why: str | None
+    ) -> None:
+        """End before the draft was seen: with heroes to pick, that is a pick that never came."""
+        if started is Outcome.ACCEPTED and run.settings.hero_list:
+            started, why = Outcome.UNPICKED, why or "the draft was not seen"
+        self._end(run, started, trigger, frame, why)
+
+    async def _match_left(
+        self, run: _Run, seen: Observation, started: Outcome
+    ) -> Observation | None:
+        """The match has started: on to its draft when there are heroes to pick, else the end."""
         trigger = f"screen:{seen.screen}"
         if seen.screen in MENU and started is Outcome.ACCEPTED:
-            detail = "no match started: Dota is back in the menu without a queue"
-            self._end(run, Outcome.FAILED, trigger, seen.frame, detail)
+            self._no_match(run, seen)
+        elif started is Outcome.ACCEPTED and run.settings.hero_list:
+            return await self._draft(run, seen)
         else:
             self._end(run, started, trigger, seen.frame)
+        return None
+
+    def _no_match(self, run: _Run, seen: Observation) -> None:
+        detail = "no match started: Dota is back in the menu without a queue"
+        self._end(run, Outcome.FAILED, f"screen:{seen.screen}", seen.frame, detail)
+
+    async def _draft(self, run: _Run, seen: Observation) -> Observation | None:
+        """Watch the draft and pick whenever it is the owner's turn, until every hero is picked.
+
+        The ban nomination is left alone. A hero that both teams chose is banned and the round
+        starts over, so a pick is watched to the end. Returns the queue, or the next dialog, when
+        the match fell apart in its draft; None once the session ended.
+        """
+        plan = HeroPlan(run.settings.hero_list, self._choose)
+        self._transition(run, SessionState.DRAFTING, f"screen:{seen.screen}", seen.frame)
+        started = drafting_at = playing_at = self._clock.now()
+        failures = 0
+        before = seen
+        while True:
+            turn = seen.draft is not None and seen.draft.our_turn
+            quick = turn or seen.draft != before.draft
+            before = seen
+            await self._clock.sleep(self._confirm_interval if quick else DRAFT_LOOK_S)
+            seen = await self._observe(run)
+            now = self._clock.now()
+            confirmed = seen.screen is before.screen
+            if self._closed(run):
+                self._draft_over(run, seen, "dota_closed", "Dota was closed")
+                return None
+            if confirmed and seen.screen in {ScreenState.QUEUE_SEARCHING, ScreenState.MATCH_FOUND}:
+                return seen
+            if seen.screen not in MENU:
+                playing_at = now
+            elif (now - playing_at).total_seconds() >= QUEUE_GONE_S:
+                self._no_match(run, seen)
+                return None
+            if self._state is not SessionState.PICKED:
+                await self._keep_in_sight(run)
+            draft, earlier = seen.draft, before.draft
+            if draft is not None:
+                drafting_at = now
+                plan.gone |= draft.gone
+            if draft is not None and earlier is not None:
+                if draft.has_hero and earlier.has_hero:
+                    another = draft.picked == earlier.picked not in {None, run.picked}
+                    if self._state is not SessionState.PICKED or another:
+                        self._picked(run, seen, f"screen:{seen.screen}")
+                elif draft.our_turn and earlier.our_turn and self._may_pick(run, plan):
+                    try:
+                        seen = await self._pick(run, plan)
+                    except TurnOver as exc:
+                        plan.new_turn()
+                        self._transition(run, SessionState.DRAFTING, "turn_over", exc.frame)
+                    except (ActionNotConfirmed, OSError) as exc:
+                        log.warning("the pick went wrong: %s", exc)
+                        failures += 1
+                        trigger = f"error:{type(exc).__name__}"
+                        if failures >= PICK_FAILURES:
+                            self._draft_over(run, seen, trigger, str(exc))
+                            return None
+                        frame = run.last_frame
+                        self._transition(run, SessionState.DRAFTING, trigger, frame, str(exc))
+                    continue
+                if draft.phase is Phase.STRATEGY and earlier.phase is Phase.STRATEGY:
+                    why = "every hero is picked and the screen shows none for the owner"
+                    self._draft_over(run, seen, "strategy_time", why)
+                    return None
+            picked = self._state is SessionState.PICKED
+            limit = DRAFT_GONE_S if picked else DRAFT_LOST_S
+            if (now - drafting_at).total_seconds() >= limit:
+                self._draft_over(run, seen, "draft_gone", "the draft is not on the screen")
+                return None
+            if (now - started).total_seconds() >= DRAFT_WATCH_S:
+                self._draft_over(run, seen, "draft_watch_timeout", "no turn to pick came")
+                return None
+
+    async def _pick(self, run: _Run, plan: HeroPlan) -> Observation:
+        """Try the list in order, then Dota's Random, then random free heroes, until the screen
+        shows the owner's hero. Raises TurnOver when the turn ends first."""
+        trigger = "turn"
+        while True:
+            hero = plan.next()
+            name = hero.name if hero else None
+            self._transition(run, SessionState.PICKING, trigger, run.last_frame, name)
+            after = None if hero else await run.actuation.pick_random()
+            if after is None:
+                hero = hero or plan.any_hero()
+                try:
+                    after = await run.actuation.pick_hero(hero)
+                except TurnOver:
+                    raise
+                except ActionNotConfirmed, OSError:
+                    plan.stumbled(hero)
+                    raise
+            if after is not None:
+                run.last_frame = after.frame
+                self._picked(run, after, "action:pick")
+                return after
+            assert hero is not None  # Random was pressed otherwise
+            plan.refused(hero)
+            trigger = f"unavailable:{hero.key}"
+
+    def _may_pick(self, run: _Run, plan: HeroPlan) -> bool:
+        """Once, and again only when the chat says the hero is gone: an owner with a hero may
+        be looking at the grid while the team still picks."""
+        return self._state is not SessionState.PICKED or run.picked in plan.gone
+
+    def _picked(self, run: _Run, seen: Observation, trigger: str) -> None:
+        run.picked = seen.draft.picked if seen.draft else None
+        name = catalogue()[run.picked].name if run.picked else None
+        self._transition(run, SessionState.PICKED, trigger, seen.frame, name)
+
+    def _draft_over(self, run: _Run, seen: Observation, trigger: str, why: str) -> None:
+        """End a session in its draft; `why` tells the owner what went wrong without a pick."""
+        if self._state is SessionState.PICKED:
+            self._end(run, Outcome.PICKED, trigger, seen.frame)
+        else:
+            self._end(run, Outcome.UNPICKED, trigger, seen.frame, why)
+
+    async def _keep_in_sight(self, run: _Run) -> None:
+        """Bring a Dota that has been hidden for a while to the front, again and again: its draft
+        can be neither seen nor picked in otherwise."""
+        now = self._clock.now()
+        if run.blind_since is None or (now - run.blind_since).total_seconds() < HIDDEN_S:
+            return
+        if run.raised_at is not None and (now - run.raised_at).total_seconds() < SHOW_AGAIN_S:
+            return
+        run.raised_at = now
+        try:
+            await run.actuation.show_client()
+        except (ActionNotConfirmed, OSError) as exc:
+            log.warning("session %s: Dota stays out of sight: %s", run.session_id, exc)
 
     async def _await_screen(
         self, run: _Run, targets: Collection[ScreenState], timeout: float

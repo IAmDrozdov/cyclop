@@ -6,7 +6,7 @@ A tab is a case of `NotchViewModel.Tab`, a pane view in `Sources/Cyclop/UI/<Name
 
 In `Sources/Cyclop/Model/NotchViewModel.swift`:
 
-- `Tab`: `symbol` (an SF Symbol), `title`, `needsKeyboard` (typing tab), `wantsTallBody`, `canHide`.
+- `Tab`: `symbol` (an SF Symbol), `logo` (a template SVG of our own in `Resources/`, copied by `bundle.sh` and drawn over the symbol; only Dota 2 has one), `title`, `needsKeyboard` (typing tab), `wantsTallBody`, `canHide`.
 - `Tab.defaultRails`: the order before the owner rearranges it. A new tab goes on one of its rails; `RailOrder.normalized` then adds it to that rail for owners whose `config.json` already has a saved order (`rails`): just before Settings when that rail ends with Settings, at the end otherwise.
 - The store property and its line in `init`.
 - `startBackground(of:)` and `stopBackground(of:)`, which list every tab, no-op ones included.

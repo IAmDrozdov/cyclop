@@ -2,13 +2,16 @@
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 import numpy as np
 
 from autoq.perception import ScreenState
 from autoq.perception.layout import AnchoredRegion, Image, Point, Region, content_box
 from autoq.perception.text import TextBox, TextReader, find
+
+if TYPE_CHECKING:
+    from autoq.perception.draft import Draft
 
 __all__ = ["Image", "Region"]
 
@@ -71,6 +74,7 @@ class Detection:
     confidence: float
     targets: Mapping[str, Point] = field(default_factory=dict)
     facts: frozenset[str] = frozenset()
+    draft: Draft | None = None
 
 
 class Detector(Protocol):
@@ -144,6 +148,7 @@ class Classification:
     targets: Mapping[str, Point]
     texts: Mapping[Region, tuple[TextBox, ...]]
     facts: frozenset[str] = frozenset()
+    draft: Draft | None = None
 
 
 class Classifier:
@@ -162,5 +167,6 @@ class Classifier:
                     detection.targets,
                     look.read,
                     detection.facts,
+                    detection.draft,
                 )
         return Classification(ScreenState.UNKNOWN, 0.0, {}, look.read)

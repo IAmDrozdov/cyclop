@@ -28,7 +28,13 @@
 
 **Ban nomination** — the Ranked-only window in which each player nominates one hero for a possible ban.
 
-**Pick window** — the period in which the owner may pick a hero: the owner's turn in Ranked, the whole blind-pick phase in Turbo.
+**Pick window** — the period in which the owner may pick a hero: a round of the owner's team in Ranked, where any teammate may fill the free slots, and the whole blind-pick phase in Turbo. The screen's title says which it is.
+
+**Drafting** — the session state between the accepted match and the pick: waiting for the pick window, or for a new one after a pick that both teams made.
+
+**Picking** — the session state in which dota-autoq types and clicks in the draft; its detail names the hero, and none means a random one.
+
+**Picked** — the session state in which the screen shows the owner's hero. The session goes on until every hero is picked, because a hero both teams chose is banned and picked anew.
 
 **Pick timing** — when inside the pick window dota-autoq acts: `early` (as soon as the window opens) or `late` (just before it closes).
 
@@ -42,11 +48,11 @@
 
 **Last played hero** — the hero the owner had in the most recent game dota-autoq observed; the default when no hero list is given.
 
-**Exhausted list** — every hero in the active list is banned, taken or unavailable.
+**Exhausted list** — every hero in the active list is banned, taken or unavailable. A random hero is picked then.
 
-**Random** — the Dota button that assigns a random hero and grants bonus gold.
+**Random** — the Dota button that assigns a random hero and grants bonus gold. Dota offers it only early in the draft; later dota-autoq locks in a free hero of its own random choice.
 
-**Confirmed pick** — a pick that the game's own state report shows as the owner's hero.
+**Confirmed pick** — a pick that the screen shows as the owner's hero ("ENTERING BATTLE AS"); the game's own state report once Game State Integration is there.
 
 **Screen state** — what the Dota window currently shows, as recognised from a captured frame (e.g. main menu, queue, match found).
 

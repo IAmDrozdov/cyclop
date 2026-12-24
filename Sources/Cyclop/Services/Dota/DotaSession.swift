@@ -8,6 +8,11 @@ enum DotaState: String, Decodable, Sendable {
     case queueing
     case matchFound = "match_found"
     case accepted
+    /// In the match, waiting for the owner's turn to pick.
+    case drafting
+    /// The transition's `detail` names the hero; none is a random one.
+    case picking
+    case picked
     case cancelled
     /// One a newer service has added.
     case unknown
@@ -18,7 +23,7 @@ enum DotaState: String, Decodable, Sendable {
 }
 
 enum DotaOutcome: String, Decodable, Sendable {
-    case accepted, cancelled, failed, missed, interrupted, rehearsed
+    case accepted, picked, unpicked, cancelled, failed, missed, interrupted, rehearsed
     case unknown
 
     init(from decoder: Decoder) throws {
@@ -44,6 +49,9 @@ struct DotaSession: Decodable, Equatable, Sendable {
     var endedAt: Date?
     var outcome: DotaOutcome?
     var transitions: [DotaTransition]
+    var mode: String?
+    /// Keys of the heroes to pick, the most wanted first.
+    var heroList: [String]?
 
     var hasEnded: Bool { endedAt != nil || outcome != nil }
     var lastSeq: Int { transitions.last?.seq ?? 0 }
@@ -51,6 +59,10 @@ struct DotaSession: Decodable, Equatable, Sendable {
     var queuedAt: Date? { transitions.first { $0.toState == .queueing }?.at }
     /// Tells one found match from the next after a requeue.
     var lastMatch: Int { transitions.last { $0.toState == .matchFound }?.seq ?? 0 }
+    /// Whether the service was asked to pick a hero too.
+    var picksHero: Bool { heroList?.isEmpty == false }
+    /// The hero it is picking, or has picked; a nil name is a random one, or one it could not read.
+    var pick: DotaTransition? { transitions.last { $0.toState == .picking || $0.toState == .picked } }
     /// A search in the real Dota, not a replay of saved frames.
     var isLive: Bool { source == "live" || source.hasPrefix("live:") }
 }
@@ -68,6 +80,7 @@ struct DotaHealth: Decodable, Equatable, Sendable {
 struct DotaSearch: Encodable, Equatable, Sendable {
     var preset = "ranked"
     var source = "live"
+    var heroList: [String] = []
 }
 
 enum DotaWire {

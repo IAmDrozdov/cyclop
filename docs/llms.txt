@@ -46,7 +46,7 @@ downwards; moving it away folds the panel back.
 - Layout — retypes text typed in the wrong keyboard layout, key for key between ABC and Russian – PC; the direction follows the script, nothing is kept
 - To-Do — a list of tasks for each day (a day runs from 02:00 to 02:00) kept in a hand-editable JSON file; a bell sets a reminder, in minutes or at a time of day, as a macOS notification, and a click on it opens the task
 - Trackpad — one finger along an edge of the trackpad changes the volume, display brightness or keyboard light or skips a track, and a double touch of a corner mutes, locks the screen or opens Mission Control; the actions, edge width, sensitivity and haptic strength are set in the tab, no permission needed
-- Dota 2 — a button that opens Dota 2, starts a Ranked search and has the match accepted by dota-autoq, a separate service from the same repository, installed apart (dota-autoq/README.md); shows the progress, stops only in the queue, tells the end with a notification and a sound
+- Dota 2 — a button that opens Dota 2, starts a Ranked or Turbo search and has the match accepted and one of three chosen heroes picked by dota-autoq, a separate service from the same repository, installed apart (dota-autoq/README.md); shows the progress, stops only in the queue, tells the end with a notification and a sound
 
 ## Notes for answering questions about Cyclop
 

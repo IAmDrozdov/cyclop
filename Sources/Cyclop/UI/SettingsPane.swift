@@ -91,7 +91,7 @@ struct SettingsPane: View {
                     section(localized("Show in Panel")) {
                         ForEach(vm.rails.left + vm.rails.right) { tab in
                             if tab.canHide {
-                                toggleRow(symbol: tab.symbol, title: tab.title, isOn: visibilityBinding(tab))
+                                toggleRow(symbol: tab.symbol, logo: tab.logo, title: tab.title, isOn: visibilityBinding(tab))
                             }
                         }
                         iconSizeRow
@@ -461,8 +461,8 @@ struct SettingsPane: View {
         }
     }
 
-    private func toggleRow(symbol: String, title: String, isOn: Binding<Bool>) -> some View {
-        SettingsToggle(symbol: symbol, title: title, isOn: isOn)
+    private func toggleRow(symbol: String, logo: String? = nil, title: String, isOn: Binding<Bool>) -> some View {
+        SettingsToggle(symbol: symbol, logo: logo, title: title, isOn: isOn)
     }
 
     /// Sliders rather than a switch: how deep and how long is found by moving
@@ -589,13 +589,13 @@ struct SettingsPane: View {
 /// A row with a switch, the same in Settings and in the Trackpad tab.
 struct SettingsToggle: View {
     let symbol: String
+    var logo: String?
     let title: String
     @Binding var isOn: Bool
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: symbol)
-                .font(.system(size: 11, weight: .medium))
+            TabIcon(symbol: symbol, logo: logo, size: 11)
                 .foregroundStyle(Theme.secondary)
                 .frame(width: 16)
             Text(title)

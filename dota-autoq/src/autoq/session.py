@@ -27,12 +27,22 @@ class SessionState(StrEnum):
     QUEUEING = "queueing"
     MATCH_FOUND = "match_found"
     ACCEPTED = "accepted"
+    DRAFTING = "drafting"
+    """The match has started and the session watches its draft for the owner's turn."""
+    PICKING = "picking"
+    """Clicking in the draft; `detail` names the hero, none for a random one."""
+    PICKED = "picked"
+    """The screen shows the owner's hero, named in `detail`."""
     CANCELLED = "cancelled"
 
 
 class Outcome(StrEnum):
     ACCEPTED = "accepted"
-    """A match was accepted and left the queue for good; until the draft is built, the end."""
+    """A match was accepted and left the queue for good; the end of a session without heroes."""
+    PICKED = "picked"
+    """The draft ended with a hero for the owner."""
+    UNPICKED = "unpicked"
+    """The match was accepted, but the session gave up on picking a hero: the owner must."""
     CANCELLED = "cancelled"
     FAILED = "failed"
     INTERRUPTED = "interrupted"
@@ -49,6 +59,7 @@ class SessionSettings:
     preset: str
     mode: Mode
     hero_list: tuple[str, ...]
+    """Catalogue keys in order of preference; empty leaves the draft to the owner."""
     pick_timing: PickTiming
     source: str
     rehearsal: bool = False

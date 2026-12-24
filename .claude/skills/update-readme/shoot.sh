@@ -106,8 +106,9 @@ shoot() {
     rm -f "$DEMO/ready.json" "$DEMO/request.ready"
     CYCLOP_DEMO_DIR="$DEMO" CYCLOP_DEMO_TAB="$tab" CYCLOP_CLAUDE_SETTINGS="$DEMO/claude/settings.json" \
         ${demo_scene:+env CYCLOP_DEMO_SCENE="$demo_scene"} \
-        "$EXE" -AppleLanguages "($LANGUAGE)" -AppleLocale en_US >"$DEMO/app.log" 2>&1 &
+        "$EXE" -AppleLanguages "($LANGUAGE)" -AppleLocale en_US -AppleShowScrollBars WhenScrolling >"$DEMO/app.log" 2>&1 &
     APP_PID=$!
+    # With a mouse attached macOS draws scroll bars all the time, hence WhenScrolling above.
     # The first launch records and transcribes the demo meetings before it opens.
     wait_for "$DEMO/ready.json" 120 || die "$name: the panel did not report ready in time"
 

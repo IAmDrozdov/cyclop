@@ -316,7 +316,15 @@
 
 /* Dota */
 "Find Match" = "Find Match";
-"Keep Dota on screen: on a hidden desktop the match will be missed. Leave the mouse alone for the first few seconds." = "Keep Dota on screen: on a hidden desktop the match will be missed. Leave the mouse alone for the first few seconds.";
+"Ranked" = "Ranked";
+"Turbo" = "Turbo";
+"Random" = "Random";
+"Choose a hero" = "Choose a hero";
+"Picked when all three are banned or taken" = "Picked when all three are banned or taken";
+"Search hero" = "Search hero";
+"No heroes match" = "No heroes match";
+"Without heroes you pick yourself. Keep Dota on screen, and leave the mouse alone for the first few seconds." = "Without heroes you pick yourself. Keep Dota on screen, and leave the mouse alone for the first few seconds.";
+"A hero who is banned or taken gives way to the next one, then to a random one. Keep Dota on screen, and leave the mouse alone at the start and on your turn to pick." = "A hero who is banned or taken gives way to the next one, then to a random one. Keep Dota on screen, and leave the mouse alone at the start and on your turn to pick.";
 "Connecting to the service…" = "Connecting to the service…";
 "Starting the service…" = "Starting the service…";
 "Opening Dota…" = "Opening Dota…";
@@ -325,10 +333,19 @@
 "Match found, accepting…" = "Match found, accepting…";
 "Match accepted" = "Match accepted";
 "Match accepted, pick your hero" = "Match accepted, pick your hero";
+"Match accepted, keep Dota on screen" = "Match accepted, keep Dota on screen";
+"Waiting for your turn to pick" = "Waiting for your turn to pick";
+"Picking %@…" = "Picking %@…";
+"Picking a random hero…" = "Picking a random hero…";
+"Your hero: %@" = "Your hero: %@";
+"Your hero is picked" = "Your hero is picked";
+"The hero is not picked, pick it yourself" = "The hero is not picked, pick it yourself";
 "Finishing…" = "Finishing…";
 "Stopping the search…" = "Stopping the search…";
 "Can be stopped once the search has begun" = "Can be stopped once the search has begun";
 "A found match is never declined" = "A found match is never declined";
+"Keep Dota on screen, and leave the mouse alone on your turn" = "Keep Dota on screen, and leave the mouse alone on your turn";
+"If the other team chose the same hero, the next one will be picked" = "If the other team chose the same hero, the next one will be picked";
 "Not stopped, the search goes on: %@" = "Not stopped, the search goes on: %@";
 "the service did not answer" = "the service did not answer";
 "the service's answer could not be read" = "the service's answer could not be read";

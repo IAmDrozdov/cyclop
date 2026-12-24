@@ -17,6 +17,16 @@ DOTA_OWNERS = frozenset({"Dota 2", "dota2"})
 DOTA_STEAM_URL = "steam://rungameid/570"
 MIN_WINDOW = (320, 200)
 """Smaller Dota windows (splash, launcher) are not the game window."""
+_LETTER_KEYS = dict(
+    zip(
+        "abcdefghijklmnopqrstuvwxyz",
+        (0, 11, 8, 2, 14, 3, 5, 4, 34, 38, 40, 37, 46, 45, 31, 35, 12, 15, 1, 17, 32, 9, 13, 7, 16,
+         6),
+        strict=True,
+    )
+)  # fmt: skip
+"""Virtual key codes of the letters on a US keyboard."""
+_BACKSPACE = 51
 
 
 @dataclass(frozen=True)
@@ -192,6 +202,30 @@ def click(point: ScreenPoint) -> None:
     _post(source, Quartz.kCGEventLeftMouseUp, position)
 
 
+def type_letters(text: str) -> None:
+    """Type Latin letters like a person, whichever keyboard layout is on."""
+    source = Quartz.CGEventSourceCreate(Quartz.kCGEventSourceStateHIDSystemState)
+    for letter in text.lower():
+        _press(source, _LETTER_KEYS[letter], letter)
+
+
+def erase(count: int) -> None:
+    """Press Backspace `count` times."""
+    source = Quartz.CGEventSourceCreate(Quartz.kCGEventSourceStateHIDSystemState)
+    for _ in range(count):
+        _press(source, _BACKSPACE)
+
+
+def _press(source: Any, key: int, letter: str | None = None) -> None:
+    for down in (True, False):
+        event = Quartz.CGEventCreateKeyboardEvent(source, key, down)
+        if letter is not None:
+            Quartz.CGEventKeyboardSetUnicodeString(event, 1, letter)
+        Quartz.CGEventSetFlags(event, 0)  # a modifier held down would make it a shortcut
+        Quartz.CGEventPost(Quartz.kCGHIDEventTap, event)
+        time.sleep(random.uniform(0.02, 0.05))
+
+
 def _post(source: Any, kind: int, position: tuple[float, float]) -> None:
     event = Quartz.CGEventCreateMouseEvent(source, kind, position, Quartz.kCGMouseButtonLeft)
     if kind != Quartz.kCGEventMouseMoved:
@@ -219,3 +253,9 @@ class MacDesktop:
 
     def click(self, point: ScreenPoint) -> None:
         click(point)
+
+    def type_letters(self, text: str) -> None:
+        type_letters(text)
+
+    def erase(self, count: int) -> None:
+        erase(count)

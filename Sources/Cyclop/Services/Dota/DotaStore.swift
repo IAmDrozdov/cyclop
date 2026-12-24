@@ -2,7 +2,7 @@ import Combine
 import Foundation
 
 /// The button that finds a match: starts a session in the dota-autoq service, follows it and tells
-/// how it ended. The service does the rest, the accepting included. See docs/architecture.md, "Dota".
+/// how it ended. The service does the rest, the accepting and the pick included. See docs/architecture.md, "Dota".
 @MainActor
 final class DotaStore: ObservableObject {
     /// What the store itself is waiting for.
@@ -52,13 +52,20 @@ final class DotaStore: ObservableObject {
     /// Why Stop did not stop: the search goes on.
     @Published private(set) var stopRefusal: String?
     @Published private(set) var hold: Hold = .none
+    /// What the next press asks for; a search that is on keeps what it began with.
+    @Published var settings: DotaSettings {
+        didSet { if settings != oldValue { onSettingsChange(settings) } }
+    }
+    /// Whether the pane has its search field on screen, so that a click may take the keyboard.
+    private(set) var fieldShown = false
 
     /// Set by the controller: folds the panel, which would catch the service's clicks.
     var onPress: (() -> Void)?
 
     private let client: DotaConnecting
     private let announcer: DotaAnnouncing
-    private let search: DotaSearch
+    private let source: String
+    private let onSettingsChange: (DotaSettings) -> Void
     private let pace: Pace
     private var command: Task<Void, Never>?
     private var look: Task<Void, Never>?
@@ -67,19 +74,26 @@ final class DotaStore: ObservableObject {
     private var watched: String?
     /// The found match the owner has been told about.
     private var toldMatch: Int?
+    /// The pick they have been told about; a hero that both teams chose is picked anew.
+    private var toldPick: Int?
 
     init(
         client: DotaConnecting = DotaClient(), announcer: DotaAnnouncing = SystemDotaAnnouncer(),
-        search: DotaSearch = DotaSearch(), pace: Pace = Pace()
+        settings: DotaSettings = DotaSettings(), onSettingsChange: @escaping (DotaSettings) -> Void = { _ in },
+        source: String = "live", pace: Pace = Pace()
     ) {
         self.client = client
         self.announcer = announcer
-        self.search = search
+        self.settings = settings
+        self.onSettingsChange = onSettingsChange
+        self.source = source
         self.pace = pace
     }
 
     var isRunning: Bool { session.map { !$0.hasEnded } ?? false }
     var canStop: Bool { isRunning && session?.state == .queueing && step == nil }
+
+    func setFieldShown(_ shown: Bool) { fieldShown = shown }
 
     // MARK: - Tab background
 
@@ -92,7 +106,7 @@ final class DotaStore: ObservableObject {
         look?.cancel()
         following?.cancel()
         (command, look, following) = (nil, nil, nil)
-        (watched, toldMatch) = (nil, nil)
+        forget()
         (step, session, problem, stopRefusal) = (nil, nil, nil, nil)
     }
 
@@ -136,7 +150,7 @@ final class DotaStore: ObservableObject {
         try Task.checkCancellation()
         guard missing.isEmpty else { return fail(.permissions(missing)) }
         do {
-            show(try await client.start(search))
+            show(try await client.start(settings.search(source: source)))
         } catch let error as DotaError {
             // Running already, or started with the answer lost on the way.
             guard error == .unreachable || error.isConflict else { throw error }
@@ -216,7 +230,8 @@ final class DotaStore: ObservableObject {
             following?.cancel()
             following = nil
         } else if watched != next.id {
-            (watched, toldMatch) = (next.id, nil)
+            forget()
+            watched = next.id
         }
         tell(next)
         if !next.hasEnded, following == nil { follow() }
@@ -225,14 +240,26 @@ final class DotaStore: ObservableObject {
     private func tell(_ session: DotaSession) {
         guard watched == session.id else { return }
         let told = toldMatch == session.lastMatch
-        if session.hasEnded { (watched, toldMatch) = (nil, nil) }
+        let toldPick = toldPick != nil && toldPick == session.pick?.seq
+        if session.hasEnded { forget() }
         switch (session.hasEnded, session.outcome) {
         case (false, _):
-            guard session.state == .accepted, !told else { return }
-            toldMatch = session.lastMatch
-            announcer.announce(.accepted)
+            switch session.state {
+            case .accepted, .drafting, .picking:
+                guard !told else { return }
+                toldMatch = session.lastMatch
+                announcer.announce(session.picksHero ? .willPick : .accepted)
+            case .picked:
+                guard !toldPick else { return }
+                (toldMatch, self.toldPick) = (session.lastMatch, session.pick?.seq)
+                announcer.announce(.picked(session.pick?.detail))
+            default: break
+            }
         case (true, .accepted):
-            if !told { announcer.announce(.accepted) }
+            // With heroes chosen, it is a service that does not know how to pick them yet.
+            if !told || session.picksHero { announcer.announce(.accepted) }
+        case (true, .picked):
+            if !toldPick { announcer.announce(.picked(session.pick?.detail)) }
         case (true, .cancelled) where session.transitions.contains { $0.trigger == "command:cancel" }:
             break
         case (true, .rehearsed):
@@ -241,6 +268,8 @@ final class DotaStore: ObservableObject {
             announcer.announce(.ended(DotaWords.ending(session)))
         }
     }
+
+    private func forget() { (watched, toldMatch, toldPick) = (nil, nil, nil) }
 
     // MARK: - Following
 
@@ -295,7 +324,7 @@ final class DotaStore: ObservableObject {
     /// The service fell silent with a search on. Whether it goes on in Dota is unknown.
     private func lose(_ error: Error) {
         following = nil
-        (watched, toldMatch) = (nil, nil)
+        forget()
         session = nil
         problem = error as? DotaError == .unauthorized ? .unauthorized : .notAnswering
         announcer.announce(.ended(localized("The service stopped answering during the search. Check Dota")))
@@ -303,13 +332,18 @@ final class DotaStore: ObservableObject {
 
     private func updateHold() {
         let next: Hold
-        if step == .stopping || (isRunning && (session?.state == .startSearch || session?.state == .matchFound)) {
+        if step == .stopping || (isRunning && session?.state.isClicking == true) {
             next = .clear
         } else {
             next = step != nil || isRunning ? .quiet : .none
         }
         if hold != next { hold = next }
     }
+}
+
+private extension DotaState {
+    /// The service has the mouse or the keyboard in Dota.
+    var isClicking: Bool { self == .startSearch || self == .matchFound || self == .picking }
 }
 
 private extension DotaError {

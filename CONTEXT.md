@@ -293,16 +293,24 @@ _Avoid_: HUD, notification (that belongs to reminders), popup
 ### Dota
 
 **Dota 2**:
-The tab with one button, Find Match «Найти матч»: it opens Dota, starts a Ranked search and has the found match accepted.
+The tab with the button Find Match «Найти матч»: it opens Dota, starts a search in the chosen mode, has the found match accepted and a hero picked.
 _Avoid_: autoqueue, bot
 
 **Service** «сервис»:
-dota-autoq (the folder of that name here), a separate program on the same Mac that sees Dota, clicks in it and accepts the match. Cyclop asks it to and shows what it says.
+dota-autoq (the folder of that name here), a separate program on the same Mac that sees Dota, clicks in it, accepts the match and picks the hero. Cyclop asks it to and shows what it says.
 _Avoid_: backend, helper, daemon (its own docs say that)
 
 **Search** «поиск»:
 One run of the service, from the press to its end. It goes on without Cyclop, and it can be stopped only in the queue: a found match is never declined.
 _Avoid_: session (that is Claude's), match (that is what it finds)
+
+**Mode**:
+What the search is for: Ranked or Turbo, in both languages by the game's own words.
+_Avoid_: preset (the service's word), queue
+
+**Slot** «слот»:
+One of the three places for a hero to pick, the first the most wanted. An empty one is skipped, and after the third comes a random hero; with all three empty the owner picks.
+_Avoid_: select, hero list (the service's word for the filled ones)
 
 **Requeue**:
 Someone else declined, so the accepted match falls through and the same search goes on.

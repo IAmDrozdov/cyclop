@@ -99,7 +99,7 @@ def test_start_creates_a_session_that_reaches_queueing(api: httpx.Client, tmp_pa
         json={
             "preset": "turbo",
             "source": replay(tmp_path, MENU, MENU, QUEUE, QUEUE),
-            "hero_list": ["zeus"],
+            "hero_list": ["Zeus", "anti-mage", "zuus"],
             "pick_timing": "late",
         },
     )
@@ -109,7 +109,7 @@ def test_start_creates_a_session_that_reaches_queueing(api: httpx.Client, tmp_pa
     assert (created["preset"], created["mode"], created["hero_list"], created["pick_timing"]) == (
         "turbo",
         "turbo",
-        ["zeus"],
+        ["zuus", "antimage"],
         "late",
     )
     status = wait_for_state(api, "queueing")
@@ -176,6 +176,17 @@ def test_a_start_that_cannot_run_is_refused_with_422(
 
     assert response.status_code == 422
     assert message in response.json()["detail"]
+
+
+def test_a_hero_the_game_does_not_have_is_refused_by_name(
+    api: httpx.Client, tmp_path: Path
+) -> None:
+    body = {"preset": "turbo", "source": replay(tmp_path, MENU), "hero_list": ["axe", "Zeuss"]}
+
+    response = api.post("/session", json=body)
+
+    assert response.status_code == 422
+    assert "Zeuss" in response.json()["detail"]
 
 
 @pytest.mark.parametrize(

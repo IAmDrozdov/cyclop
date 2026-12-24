@@ -1,8 +1,8 @@
 """The owner's own Dota screens, read by Apple Vision: MacBook (16:10 letterboxed) and monitor.
 
 Screenshots: fixtures/macbook_builtin_2x/owner_screenshots (first four from the MacBook, the
-match-found dialog from a 2560 x 1440 monitor) and owner_draft. They show other players, so they
-stay on the owner's Mac (.gitignore) and the tests are skipped without them.
+match-found dialog from a 2560 x 1440 monitor), owner_draft and live_draft. They show other
+players, so they stay on the owner's Mac (.gitignore) and the tests are skipped without them.
 """
 
 from pathlib import Path
@@ -14,6 +14,7 @@ import pytest
 from autoq.perception import ScreenState
 from autoq.perception.classifier import Classification, Classifier, Look
 from autoq.perception.dota import DETECTORS
+from autoq.perception.draft import Phase
 from autoq.perception.layout import Image, Point
 from autoq.perception.vision import VisionTextReader
 
@@ -113,8 +114,33 @@ def test_an_unread_accept_is_placed_under_the_title_on_the_button() -> None:
     assert near(seen.targets["accept"], 0.498, 0.367)
 
 
-def test_hero_selection_with_typed_letters_is_a_started_match() -> None:
-    assert classify("draft_typed_ru_2560x1440.png").screen is ScreenState.IN_MATCH
+def test_letters_typed_into_the_owners_grid_light_the_portraits_they_find() -> None:
+    seen = classify("draft_typed_ru_2560x1440.png")
+
+    assert seen.screen is ScreenState.IN_MATCH
+    draft = seen.draft
+    assert draft is not None and draft.phase is Phase.PICK
+    assert not draft.our_turn  # "WAITING ON RADIANT"
+    assert len(draft.found) == 6
+    assert near(draft.found[0], 0.419, 0.233)  # Rubick, first of MID TRYHARD
+    assert {"axe", "antimage", "sniper"} <= draft.gone
+    assert seen.targets == {}  # LOCK IN and RANDOM are grey
+
+
+def test_a_live_draft_is_followed_from_loading_to_the_picked_hero() -> None:
+    """Frames of the owner's games on 2026-12-24, in the order they come."""
+    dark, connecting, sliding, picked = (
+        classify(f"{name}_2560x1440.png", "live_draft")
+        for name in ("loading_dark", "players_connecting", "pick_slides_away", "picked_jakiro")
+    )
+
+    assert dark.screen is ScreenState.UNKNOWN
+    assert connecting.draft is not None and connecting.draft.phase is Phase.LOADING
+    # The grid leaves the screen for a moment after a pick: nothing there may be pressed.
+    assert sliding.draft is not None and not sliding.draft.our_turn
+    assert sliding.targets == {} and sliding.draft.found == ()
+    assert "void_spirit" in sliding.draft.gone
+    assert picked.draft is not None and picked.draft.picked == "jakiro"
 
 
 @pytest.mark.parametrize(

@@ -2,13 +2,16 @@
 
 import asyncio
 import logging
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from datetime import datetime, timedelta
+from functools import partial
 from typing import Protocol
 
 from autoq.clock import Clock
 from autoq.desktop import ScreenPoint, WindowInfo
+from autoq.heroes import Hero, catalogue, finds, search_letters
 from autoq.perception import NO_FRAME, Observation, Perception, ScreenState
+from autoq.perception.draft import Draft, Phase
 from autoq.perception.layout import Point
 from autoq.session import Mode
 
@@ -32,6 +35,21 @@ ACCEPT_TRY_S = 30.0
 """ACCEPT is clicked again while its dialog stays, for at most this long."""
 ACCEPT_RECHECK_S = 1.0
 """From an ACCEPT click to the next look, for the dialog to change."""
+DRAFT_LOOK_S = 0.2
+"""Between looks while a pick is under way: a Ranked round lasts 20 to 25 s."""
+SEARCH_S = 2.5
+"""From the typed letters to the portraits they find."""
+SELECT_S = 1.5
+"""From a click on a portrait to its hero in the right panel."""
+LOCK_S = 3.0
+"""From LOCK IN or RANDOM to ENTERING BATTLE AS."""
+PRESS_TRIES = 2
+MAX_PORTRAITS = 8
+"""Portraits tried for one hero: its letters may also find others."""
+LONGEST_SEARCH = 16
+"""Backspaces that clear the grid's search, whoever typed it."""
+SEARCH_DIMS = 0.8
+"""Typed letters bring the grid's level under this share of what it was (0.6 in the frames)."""
 QUEUE_MODES = frozenset({"queue_turbo", "queue_ranked", "queue_all_pick"})
 """Facts the queue line gives about the queued mode."""
 
@@ -42,6 +60,18 @@ class ActionNotConfirmed(Exception):
     def __init__(self, message: str, frame: str | None = None) -> None:
         super().__init__(message)
         self.frame = frame
+
+
+class TurnOver(ActionNotConfirmed):
+    """The draft no longer lets the owner pick: the round ended or the team's slots are full."""
+
+
+class _HasHero(Exception):
+    """The screen shows that the owner has a hero already, so there is nothing to pick."""
+
+    def __init__(self, seen: Observation) -> None:
+        super().__init__("the owner has a hero")
+        self.seen = seen
 
 
 class Desktop(Protocol):
@@ -59,6 +89,10 @@ class Desktop(Protocol):
 
     def click(self, point: ScreenPoint) -> None: ...
 
+    def type_letters(self, text: str) -> None: ...
+
+    def erase(self, count: int) -> None: ...
+
 
 class Actuation(Protocol):
     async def ensure_client(self) -> None: ...
@@ -70,6 +104,19 @@ class Actuation(Protocol):
     async def accept_match(self) -> Observation | None:
         """Accept the match on screen; the screen after it, or None if the dialog went before
         any click, answered by the owner or timed out."""
+        ...
+
+    async def show_client(self) -> None:
+        """Bring a running Dota back to the front."""
+        ...
+
+    async def pick_hero(self, hero: Hero) -> Observation | None:
+        """Pick `hero` in the draft; the screen that shows the owner's hero, or None when it
+        cannot be picked: banned, taken, or missing from the owner's grid."""
+        ...
+
+    async def pick_random(self) -> Observation | None:
+        """Press RANDOM; the screen that shows the hero, or None when Dota does not offer it."""
         ...
 
     async def hover(self, at: Point) -> None:
@@ -99,6 +146,21 @@ class DryRunActuation:
     async def accept_match(self) -> Observation | None:
         self._record("accept_match")
         return Observation(ScreenState.UNKNOWN, confidence=0.0, frame="dry-run")
+
+    async def show_client(self) -> None:
+        self._record("show_client")
+
+    async def pick_hero(self, hero: Hero) -> Observation | None:
+        self._record(f"pick_hero:{hero.key}")
+        return self._picked(hero.key)
+
+    async def pick_random(self) -> Observation | None:
+        self._record("pick_random")
+        return self._picked(None)
+
+    def _picked(self, key: str | None) -> Observation:
+        draft = Draft(Phase.PICK, has_hero=True, picked=key)
+        return Observation(ScreenState.IN_MATCH, confidence=1.0, frame="dry-run", draft=draft)
 
     async def hover(self, at: Point) -> None:
         self._record(f"hover({at.x:.3f},{at.y:.3f})")
@@ -131,6 +193,8 @@ class LiveActuation:
         self._step_timeout = step_timeout
         self._launch_timeout = launch_timeout
         self._last_input: datetime | None = None
+        self._typed = False
+        """Whether the letters of the last search may still be in the hero grid."""
 
     async def ensure_client(self) -> None:
         """Start Dota through Steam if it has no window, then bring it to the front."""
@@ -263,6 +327,179 @@ class LiveActuation:
             await self._clock.sleep(pause)
         message = f"the match-found dialog is still open after {ACCEPT_TRY_S:.0f} s: {trouble}"
         raise ActionNotConfirmed(message, frame)
+
+    async def show_client(self) -> None:
+        window = await asyncio.to_thread(self._desktop.dota_window)
+        if window is not None and not window.frontmost:
+            await self._wait_for_owner("bring_dota_to_front")
+            await self._bring_to_front()
+
+    async def pick_hero(self, hero: Hero) -> Observation | None:
+        """Type the hero's letters, click the portrait they find, check whose it is, LOCK IN.
+
+        None only when the screen shows that the hero is not to be had; anything in doubt is an
+        ActionNotConfirmed. Input waits for the owner's hands for as long as they are on the Mac:
+        an owner who is there may be picking.
+        """
+        try:
+            return await self._pick_hero(hero)
+        except _HasHero as exc:
+            return exc.seen
+
+    async def _pick_hero(self, hero: Hero) -> Observation | None:
+        _, draft = await self._our_turn(hero.name)
+        if draft.shown != hero.key and not await self._select(hero, draft):
+            return None
+
+        def ready(now: Observation) -> bool:
+            shown = now.draft is not None and now.draft.shown == hero.key
+            return shown and not (now.draft and now.draft.shown_banned) and "lock_in" in now.targets
+
+        if await self._draft_until(ready, SELECT_S) is None:
+            seen, draft = await self._our_turn(hero.name)
+            if draft.shown != hero.key:
+                message = f"the right panel no longer shows {hero.name}"
+                raise ActionNotConfirmed(message, seen.frame)
+            if not ready(seen):
+                why = "banned" if draft.shown_banned else "taken: LOCK IN stays grey"
+                log.info("%s is %s", hero.name, why)
+                return None
+        return await self._press_pick("lock_in", ready)
+
+    async def pick_random(self) -> Observation | None:
+        try:
+            await self._our_turn("a random hero")
+        except _HasHero as exc:
+            return exc.seen
+
+        def ready(now: Observation) -> bool:
+            return "random" in now.targets
+
+        if await self._draft_until(ready, SELECT_S) is None:
+            log.info("RANDOM is grey")
+            return None
+        return await self._press_pick("random", ready)
+
+    async def _our_turn(self, what: str) -> tuple[Observation, Draft]:
+        """A fresh look, once the owner's hands are off, that lets the owner pick; raises
+        `_HasHero` when they already have."""
+        await self._wait_for_owner(f"picking {what}")
+        window = await asyncio.to_thread(self._desktop.dota_window)
+        if window is not None and not window.frontmost:
+            await self._bring_to_front()
+        seen = await self._perception.observe()
+        if seen.draft is not None and seen.draft.has_hero:
+            raise _HasHero(seen)
+        if seen.draft is None or not seen.draft.our_turn:
+            raise TurnOver(f"no turn to pick {what}", seen.frame)
+        return seen, seen.draft
+
+    async def _select(self, hero: Hero, draft: Draft) -> bool:
+        """Have the right panel show `hero`; False when the grid does not have him."""
+        letters = search_letters(hero)
+        if not await self._search(hero, letters, draft):
+            log.info("%s is not in the hero grid, or banned", hero.name)
+            return False
+        clicked: list[Point] = []
+        while len(clicked) < MAX_PORTRAITS:
+            # A fresh look before every click: the owner may have had the mouse for a while.
+            seen, draft = await self._our_turn(hero.name)
+            if draft.shown == hero.key:
+                return True
+            if clicked and not (draft.shown and finds(letters, catalogue()[draft.shown])):
+                message = f"a click on a portrait for {hero.name} selected nothing"
+                raise ActionNotConfirmed(message, seen.frame)
+            fresh = (at for at in draft.found if not any(_same_spot(at, old) for old in clicked))
+            portrait = next(fresh, None)
+            if portrait is None:
+                break
+            clicked.append(portrait)
+            await self._click(portrait, f"a portrait for {hero.name}")
+            await self._draft_until(
+                lambda now: now.draft is not None and now.draft.shown == hero.key, SELECT_S
+            )
+        if not clicked:
+            raise ActionNotConfirmed(f"the search for {hero.name} is gone from the grid")
+        log.info("none of the portraits found by %s is %s", letters, hero.name)
+        return False
+
+    async def _search(self, hero: Hero, letters: str, draft: Draft) -> bool:
+        """Type `letters` into the grid; False when they reached it and found no portrait."""
+        if self._typed or draft.found:
+            await self._erase()
+            await self._clock.sleep(DRAFT_LOOK_S)
+            _, draft = await self._our_turn(hero.name)
+        while True:
+            log.info("typing %s to find %s", letters, hero.name)
+            self._typed = True
+            await self._keys(self._desktop.type_letters, letters)
+            lit = await self._draft_until(lambda now: bool(now.draft and now.draft.found), SEARCH_S)
+            if lit is not None:
+                return True
+            seen, dimmed = await self._our_turn(hero.name)
+            if dimmed.grid_level <= SEARCH_DIMS * draft.grid_level:
+                return False
+            # The letters joined a search that had found nothing, or went elsewhere, to the chat
+            # for one. Either way they are taken back, and only a grid that lights up had them.
+            await self._erase()
+            brighter = dimmed.grid_level / SEARCH_DIMS
+            cleared = await self._draft_until(partial(_grid_at_least, brighter), SEARCH_S)
+            if cleared is None:
+                message = f"typing {letters} did not reach the hero grid"
+                raise ActionNotConfirmed(message, seen.frame)
+            _, draft = await self._our_turn(hero.name)
+
+    async def _erase(self) -> None:
+        await self._keys(self._desktop.erase, LONGEST_SEARCH)
+        self._typed = False
+
+    async def _press_pick(
+        self, target: str, ready: Callable[[Observation], bool]
+    ) -> Observation | None:
+        """Press LOCK IN or RANDOM until the screen shows the owner's hero; every press follows
+        a fresh look on which `ready` still holds."""
+        frame: str | None = None
+        for _ in range(PRESS_TRIES):
+            await self._wait_for_owner(target)
+            seen = await self._perception.observe()
+            frame = seen.frame
+            if seen.draft is not None and seen.draft.has_hero:
+                return seen
+            if not ready(seen):
+                raise TurnOver(f"{target} was no longer on offer", frame)
+            await self._click(seen.targets[target], target)
+            picked = await self._draft_until(
+                lambda now: now.draft is not None and now.draft.has_hero, LOCK_S
+            )
+            if picked is not None:
+                return picked
+        raise ActionNotConfirmed(f"pressing {target} picked no hero", frame)
+
+    async def _draft_until(
+        self, test: Callable[[Observation], bool], timeout: float
+    ) -> Observation | None:
+        """The second of two looks in a row that pass `test`, or None after `timeout`."""
+        deadline = self._clock.now() + timedelta(seconds=timeout)
+        passed = False
+        while True:
+            seen = await self._perception.observe()
+            if test(seen):
+                if passed:
+                    return seen
+                passed = True
+            else:
+                passed = False
+                if self._clock.now() > deadline:
+                    return None
+            await self._clock.sleep(DRAFT_LOOK_S)
+
+    async def _keys[T](self, press: Callable[[T], None], what: T) -> None:
+        """Send keys, only while Dota is the front window: they go to whatever is."""
+        window = await asyncio.to_thread(self._desktop.dota_window)
+        if window is None or not window.frontmost:
+            raise ActionNotConfirmed("Dota is not the front window; not typing")
+        await asyncio.to_thread(press, what)
+        self._last_input = self._clock.now()
 
     def describe_point(self, at: Point) -> str:
         window = self._desktop.dota_window()
@@ -412,3 +649,11 @@ class LiveActuation:
                 state = "in front" if frontmost else "on screen"
                 raise ActionNotConfirmed(f"no Dota window {state} after {timeout:.0f} s")
             await self._clock.sleep(1.0)
+
+
+def _same_spot(a: Point, b: Point) -> bool:
+    return abs(a.x - b.x) < 0.01 and abs(a.y - b.y) < 0.01
+
+
+def _grid_at_least(level: float, seen: Observation) -> bool:
+    return seen.draft is not None and seen.draft.grid_level >= level

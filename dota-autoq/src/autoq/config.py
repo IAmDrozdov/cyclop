@@ -5,10 +5,11 @@ import secrets
 import tomllib
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, ValidationError
 
+from autoq.heroes import find_hero
 from autoq.session import Mode, OnExhausted, PickTiming, SessionSettings
 
 API_HOST = "127.0.0.1"  # local only (ADR 0002)
@@ -60,12 +61,16 @@ class _Model(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
+HeroKey = Annotated[str, AfterValidator(lambda text: find_hero(text).key)]
+"""A hero by key or English name, kept as its key."""
+
+
 class Preset(_Model):
     mode: Mode
-    hero_list: tuple[str, ...] = ()
+    hero_list: tuple[HeroKey, ...] = ()
     pick_timing: PickTiming = PickTiming.EARLY
     on_exhausted: OnExhausted = OnExhausted.RANDOM
-    default_hero: str | None = None
+    default_hero: HeroKey | None = None
 
 
 class ApiConfig(_Model):
@@ -102,14 +107,16 @@ class Config(_Model):
         pick_timing: PickTiming | None = None,
         rehearsal: bool = False,
     ) -> SessionSettings:
-        """The preset with the session's overrides applied."""
+        """The preset with the session's overrides applied; UnknownHero for a misspelt hero."""
         if preset not in self.presets:
             raise UnknownPreset(preset, list(self.presets))
         chosen = self.presets[preset]
         return SessionSettings(
             preset=preset,
             mode=chosen.mode,
-            hero_list=tuple(hero_list) if hero_list is not None else chosen.hero_list,
+            hero_list=chosen.hero_list
+            if hero_list is None
+            else tuple(dict.fromkeys(find_hero(hero).key for hero in hero_list)),
             pick_timing=pick_timing or chosen.pick_timing,
             source=source,
             rehearsal=rehearsal,

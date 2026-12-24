@@ -3,6 +3,7 @@
 import asyncio
 import time
 import tomllib
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -13,6 +14,8 @@ import numpy as np
 
 from autoq.perception import NO_FRAME, NO_WINDOW, Observation, ScreenState, dota, synthetic
 from autoq.perception.classifier import Classifier, Detector, Image
+from autoq.perception.draft import Draft
+from autoq.perception.layout import Point
 from autoq.perception.text import TextReader
 
 if TYPE_CHECKING:
@@ -80,6 +83,8 @@ class FramePerception:
         self._source = source
         self._classifier = classifier
         self._recorder = recorder
+        self._saved: tuple[Draft, Mapping[str, Point], str] | None = None
+        """The last draft written to a file, and that file."""
 
     async def observe(self) -> Observation:
         return await asyncio.to_thread(self._observe)
@@ -103,14 +108,23 @@ class FramePerception:
         classified = time.perf_counter()
         ref = frame.ref
         if self._recorder is not None:
-            capture_ms, classify_ms = (captured - started) * 1000, (classified - captured) * 1000
-            ref = str(self._recorder.save(frame.image, seen, captured_at, capture_ms, classify_ms))
+            # A draft is looked at every second or faster: only a change is worth a file.
+            if self._saved is not None and self._saved[:2] == (seen.draft, seen.targets):
+                ref = self._saved[2]
+            else:
+                capture_ms = (captured - started) * 1000
+                classify_ms = (classified - captured) * 1000
+                ref = str(
+                    self._recorder.save(frame.image, seen, captured_at, capture_ms, classify_ms)
+                )
+            self._saved = (seen.draft, seen.targets, ref) if seen.draft is not None else None
         return Observation(
             screen=seen.screen,
             confidence=seen.confidence,
             frame=ref,
             targets=seen.targets,
             facts=seen.facts,
+            draft=seen.draft,
         )
 
 

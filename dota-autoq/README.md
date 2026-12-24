@@ -1,6 +1,6 @@
 # dota-autoq
 
-The service behind Cyclop's Dota 2 tab: it queues Dota 2 and accepts the match. Picking a hero from your list and Telegram updates are planned (`.scratch/autoq-v1/issues/`). Cyclop is the "multi-app" of these docs.
+The service behind Cyclop's Dota 2 tab: it queues Dota 2, accepts the match and picks a hero from your list. Late pick timing, Telegram updates and Game State Integration are planned (`.scratch/autoq-v1/issues/`). Cyclop is the "multi-app" of these docs.
 
 It lives in Cyclop's repository but runs as a program of its own, for the reasons in [ADR 0007 of Cyclop](../docs/adr/0007-dota-autoq-lives-in-this-repository.md). `.scratch/` and `fixtures/macbook_builtin_2x/` exist only on the owner's Mac.
 
@@ -35,3 +35,5 @@ Built with Matt Pocock's skills (`npx skills add mattpocock/skills`). Project se
 4. In Dota: English client, borderless window, "Bring Dota to the foreground on match found" on (Settings → Game → Window focus).
 5. Capture fixtures with `autoq calibrate` (ticket 05).
 6. Play the live acceptance games (ticket 13).
+
+A hero is found by typing the start of his name on the hero grid, so one who is not on the grid Dota shows (a custom grid can hide some: "N HEROES NOT VISIBLE") counts as unavailable.

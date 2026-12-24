@@ -11,6 +11,7 @@ import numpy as np
 
 from autoq.perception import ScreenState
 from autoq.perception.classifier import Detection, Detector, Look
+from autoq.perception.draft import read_draft
 from autoq.perception.layout import Anchor, AnchoredRegion, Point
 from autoq.perception.text import TextBox, find, matches
 
@@ -23,10 +24,6 @@ PANEL = AnchoredRegion(Anchor.RIGHT, 0.78, 0.10, 0.21, 0.79)
 DIALOG = AnchoredRegion(Anchor.CENTRE, 0.30, 0.20, 0.40, 0.45)
 """Match-found dialog: title, mode, ACCEPT and, lower, the decline controls ("Decline Match";
 with Dota Plus the quality panel and QUEUE AGAIN at y ~0.59)."""
-
-PHASE = AnchoredRegion(Anchor.CENTRE, 0.42, 0.015, 0.16, 0.10)
-"""Top centre: the timer, the mode and the phase of a draft, or the loading line."""
-PHASES = ("PICK PHASE", "BAN PHASE", "STRATEGY TIME", "PLAYERS CONNECTING")
 
 ACCEPT_BELOW_TITLE = 0.113
 """ACCEPT's centre under the title's centre, in picture heights (0.114 with the Dota Plus
@@ -170,12 +167,10 @@ class InMatch:
         back = find(look.texts(look.region(CORNER)), "RETURN TO GAME")
         if back is not None:
             return Detection(back.confidence)
-        strip = look.texts(look.region(PHASE))
-        for phrase in PHASES:
-            label = find(strip, phrase)
-            if label is not None:
-                return Detection(label.confidence)
-        return None
+        seen = read_draft(look)
+        if seen is None:
+            return None
+        return Detection(seen.confidence, seen.targets, draft=seen.draft)
 
 
 def _checkbox(look: Look, label: TextBox) -> Point:

@@ -315,7 +315,15 @@
 
 /* Dota */
 "Find Match" = "Найти матч";
-"Keep Dota on screen: on a hidden desktop the match will be missed. Leave the mouse alone for the first few seconds." = "Держите Dota на экране: на скрытом рабочем столе матч будет пропущен. Первые секунды не трогайте мышь.";
+"Ranked" = "Ranked";
+"Turbo" = "Turbo";
+"Random" = "Случайный";
+"Choose a hero" = "Выбрать героя";
+"Picked when all three are banned or taken" = "Если все трое забанены или заняты";
+"Search hero" = "Найти героя";
+"No heroes match" = "Такого героя нет";
+"Without heroes you pick yourself. Keep Dota on screen, and leave the mouse alone for the first few seconds." = "Без героев вы выбираете сами. Держите Dota на экране и первые секунды не трогайте мышь.";
+"A hero who is banned or taken gives way to the next one, then to a random one. Keep Dota on screen, and leave the mouse alone at the start and on your turn to pick." = "Если герой забанен или занят, берётся следующий, а после третьего случайный. Держите Dota на экране и не трогайте мышь в начале и в свою очередь выбирать.";
 "Connecting to the service…" = "Связываюсь с сервисом…";
 "Starting the service…" = "Запускаю сервис…";
 "Opening Dota…" = "Открываю Dota…";
@@ -324,10 +332,19 @@
 "Match found, accepting…" = "Матч найден, принимаю…";
 "Match accepted" = "Матч принят";
 "Match accepted, pick your hero" = "Матч принят, выбирайте героя";
+"Match accepted, keep Dota on screen" = "Матч принят, держите Dota на экране";
+"Waiting for your turn to pick" = "Жду вашей очереди выбирать";
+"Picking %@…" = "Выбираю: %@…";
+"Picking a random hero…" = "Выбираю случайного героя…";
+"Your hero: %@" = "Ваш герой: %@";
+"Your hero is picked" = "Герой выбран";
+"The hero is not picked, pick it yourself" = "Герой не выбран, выберите сами";
 "Finishing…" = "Заканчиваю…";
 "Stopping the search…" = "Останавливаю поиск…";
 "Can be stopped once the search has begun" = "Остановить можно, когда поиск начнётся";
 "A found match is never declined" = "Найденный матч никогда не отклоняется";
+"Keep Dota on screen, and leave the mouse alone on your turn" = "Держите Dota на экране и не трогайте мышь в свою очередь";
+"If the other team chose the same hero, the next one will be picked" = "Если соперник выбрал того же героя, сервис возьмёт следующего";
 "Not stopped, the search goes on: %@" = "Не остановлено, поиск продолжается: %@";
 "the service did not answer" = "сервис не ответил";
 "the service's answer could not be read" = "ответ сервиса не удалось прочитать";

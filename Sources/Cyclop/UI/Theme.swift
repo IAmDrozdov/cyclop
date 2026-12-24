@@ -72,6 +72,33 @@ struct NotchToggleStyle: ToggleStyle {
     }
 }
 
+/// A tab's icon: its SF Symbol, or the picture of our own (`Tab.logo`) that `bundle.sh` put in the app.
+struct TabIcon: View {
+    let symbol: String
+    var logo: String?
+    let size: CGFloat
+
+    @MainActor private static var logos: [String: NSImage] = [:]
+
+    @MainActor private static func image(_ name: String) -> NSImage? {
+        if let ready = logos[name] { return ready }
+        guard let file = Bundle.main.url(forResource: name, withExtension: "svg"), let image = NSImage(contentsOf: file)
+        else { return nil }
+        image.isTemplate = true
+        logos[name] = image
+        return image
+    }
+
+    var body: some View {
+        if let image = logo.flatMap(Self.image) {
+            // A symbol's point size is its cap height and a bit; the picture fills its whole square.
+            Image(nsImage: image).resizable().scaledToFit().frame(width: size * 1.15, height: size * 1.15)
+        } else {
+            Image(systemName: symbol).font(.system(size: size, weight: .medium))
+        }
+    }
+}
+
 /// Drawn rather than a segmented `Picker`: in the never-key panel the system one shows a grey, accent-less selection.
 struct NotchSegmented<Value: Hashable>: View {
     @Binding var selection: Value

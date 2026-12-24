@@ -4,6 +4,7 @@ import asyncio
 import threading
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import cast
 
 import cv2
 import numpy as np
@@ -13,7 +14,8 @@ from autoq import desktop
 from autoq.desktop import ScreenPoint, WindowInfo
 from autoq.perception import NO_FRAME, ScreenState
 from autoq.perception import live as live_module
-from autoq.perception.classifier import Classification
+from autoq.perception.classifier import Classification, Classifier
+from autoq.perception.draft import Draft, Phase
 from autoq.perception.layout import Point
 from autoq.perception.recorder import INDEX, FrameRecorder
 from autoq.perception.replay import (
@@ -59,6 +61,26 @@ async def test_recorded_frames_are_labelled_indexed_and_replay_as_the_same_state
     assert [row.split("\t")[2] for row in rows] == ["screen", "main_menu", "none", "match_found"]
     replayed = open_replay(tmp_path, default_profile="macbook_builtin_2x")
     assert [(await replayed.observe()).screen for _ in range(2)] == ["main_menu", "match_found"]
+
+
+async def test_a_draft_that_stands_still_is_saved_once(tmp_path: Path) -> None:
+    waiting, ours = Draft(Phase.PICK), Draft(Phase.PICK, our_turn=True)
+    drafts = [waiting, waiting, ours, None, ours]
+
+    class Script:
+        def classify(self, _: object) -> Classification:
+            return Classification(ScreenState.IN_MATCH, 0.9, {}, {}, draft=drafts.pop(0))
+
+    recorder = FrameRecorder(tmp_path, "synthetic")
+    source = Frames(*[ScreenState.IN_MATCH] * 5)
+    perception = FramePerception(source, cast(Classifier, Script()), recorder)
+
+    seen = [await perception.observe() for _ in range(5)]
+    recorder.flush()
+
+    files = [Path(s.frame).name[:4] for s in seen]
+    assert files == ["0001", "0001", "0002", "0003", "0004"]
+    assert len(list(tmp_path.glob("*.png"))) == 4
 
 
 def test_the_recorder_writes_the_classified_state_into_the_file_name(tmp_path: Path) -> None:

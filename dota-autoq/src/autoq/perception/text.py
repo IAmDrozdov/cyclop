@@ -48,7 +48,7 @@ def matches(line: str, phrase: str) -> bool:
         if words[start : start + len(wanted)] == wanted:
             return True
     squeezed, target = "".join(words), "".join(wanted)
-    return _distance(squeezed, target) <= len(target) // 8
+    return distance(squeezed, target) <= len(target) // 8
 
 
 def find(boxes: Iterable[TextBox], phrase: str) -> TextBox | None:
@@ -57,7 +57,7 @@ def find(boxes: Iterable[TextBox], phrase: str) -> TextBox | None:
     return max(found, key=lambda box: box.confidence, default=None)
 
 
-def _distance(a: str, b: str) -> int:
+def distance(a: str, b: str) -> int:
     """Levenshtein distance."""
     previous = list(range(len(b) + 1))
     for i, ca in enumerate(a, start=1):

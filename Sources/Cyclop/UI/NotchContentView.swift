@@ -217,7 +217,7 @@ struct NotchContentView: View {
         case .trackpad:
             TrackpadPane(store: vm.trackpad)
         case .dota:
-            DotaPane(dota: vm.dota)
+            DotaPane(dota: vm.dota, wantsKeyboard: $panel.wantsKeyboard)
         case .settings:
             SettingsPane(vm: vm, shelf: vm.shelf, screenshots: vm.screenshotFolder)
         }
@@ -326,8 +326,7 @@ private struct Rail: View {
 
     private func icon(_ tab: NotchViewModel.Tab) -> some View {
         let lifted = hold?.tab == tab && hold?.lifted == true
-        return Image(systemName: tab.symbol)
-            .font(.system(size: iconSize * 0.5, weight: .medium))
+        return TabIcon(symbol: tab.symbol, logo: tab.logo, size: iconSize * 0.5)
             .frame(width: width, height: iconSize)
             .background(
                 RoundedRectangle(cornerRadius: 7, style: .continuous)

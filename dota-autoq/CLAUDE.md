@@ -24,6 +24,7 @@ Current feature: `.scratch/autoq-v1/spec.md`. Background research with sources: 
 - `uv sync` — install
 - `uv run pytest` — all automated tests
 - `uv run mypy` — typecheck (strict); `uv run ruff check src tests` — lint
+- `../Scripts/heroes.py` — update `src/autoq/heroes.json` and Cyclop's portraits when Dota gets a new hero
 - `uv run autoq --help` — CLI (daemon, start, stop, status, calibrate, replay, install-gsi, label)
 - `uv run autoq daemon`, then `uv run autoq start turbo --source replay:fixtures/synthetic/turbo_queue` — a session over synthetic frames with dry-run input
 - `uv run autoq start turbo --source live:.scratch/live-frames --rehearsal` — a live session on the real Dota window that stops at match found and clicks nothing after it; frames land in `.scratch/live-frames/<timestamp>/` (gitignored)

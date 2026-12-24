@@ -2,14 +2,28 @@ import Foundation
 
 /// The service's states, endings and refusals in the owner's words.
 enum DotaWords {
-    static func progress(_ state: DotaState) -> String {
-        switch state {
+    static func progress(_ session: DotaSession) -> String {
+        switch session.state {
         case .ensureClient: localized("Opening Dota…")
         case .startSearch: localized("Starting the search…")
         case .queueing: localized("Searching for a match")
         case .matchFound: localized("Match found, accepting…")
         case .accepted: localized("Match accepted")
+        case .drafting: localized("Waiting for your turn to pick")
+        case .picking: session.pick?.detail.map { localized("Picking %@…", $0) } ?? localized("Picking a random hero…")
+        case .picked: picked(session.pick?.detail)
         case .idle, .cancelled, .unknown: localized("Finishing…")
+        }
+    }
+
+    static func picked(_ hero: String?) -> String {
+        hero.map { localized("Your hero: %@", $0) } ?? localized("Your hero is picked")
+    }
+
+    static func mode(_ mode: DotaMode) -> String {
+        switch mode {
+        case .ranked: localized("Ranked")
+        case .turbo: localized("Turbo")
         }
     }
 
@@ -20,6 +34,10 @@ enum DotaWords {
         switch session.outcome {
         case .accepted:
             return localized("Match accepted")
+        case .picked:
+            return picked(session.pick?.detail)
+        case .unpicked:
+            return with(last?.detail, localized("The hero is not picked, pick it yourself"))
         case .cancelled:
             switch cancelledBy {
             case "command:cancel": return localized("Search stopped")

@@ -1,47 +1,108 @@
 import AppKit
 import SwiftUI
 
-/// Idle: the button, what to mind while it searches, and why the last press led nowhere.
+/// Idle: the mode, the heroes to pick, the button, and why the last press led nowhere. A click on a
+/// hero's slot puts every hero of the game under the slots.
 /// During a search: what the service is doing, and Stop while there is a queue to leave.
 struct DotaPane: View {
     @ObservedObject var dota: DotaStore
+    @Binding var wantsKeyboard: Bool
+
+    /// The slot a hero is being chosen for.
+    @State private var choosing: Int?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var isBusy: Bool { dota.isRunning || dota.step != nil }
 
     var body: some View {
         ZStack {
-            if dota.isRunning || dota.step != nil {
+            if isBusy {
                 running.transition(.opacity)
             } else {
                 idle.transition(.opacity)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .animation(Theme.contentAnimation, value: dota.isRunning || dota.step != nil)
+        .animation(Theme.contentAnimation, value: isBusy)
         .animation(Theme.contentAnimation, value: dota.session?.state)
         .animation(Theme.contentAnimation, value: dota.problem)
+        .animation(Theme.contentAnimation, value: dota.settings)
+        .animation(reduceMotion ? Theme.contentAnimation : Theme.openAnimation, value: choosing)
+        .onChange(of: isBusy) { if choosing != nil { open(nil) } }
     }
 
     // MARK: - Idle
 
     private var idle: some View {
         VStack(spacing: 12) {
-            DotaButton(title: localized("Find Match"), isProminent: true) { dota.findMatch() }
-            if let problem = dota.problem {
-                trouble(problem)
+            if choosing == nil {
+                NotchSegmented(selection: $dota.settings.mode, options: DotaMode.allCases, label: DotaWords.mode)
+                    .frame(width: 200)
+                    .transition(.opacity)
+            }
+            slots
+            if let slot = choosing {
+                DotaHeroPicker(
+                    settings: dota.settings, slot: slot, wantsKeyboard: $wantsKeyboard,
+                    setFieldShown: dota.setFieldShown, choose: { choose($0, for: slot) }, close: { open(nil) }
+                )
+                .transition(.opacity)
             } else {
-                hint
-                if let ended { note(ended, isBad: endedBadly) }
+                VStack(spacing: 12) {
+                    DotaButton(title: localized("Find Match"), isProminent: true) { dota.findMatch() }
+                    if let problem = dota.problem {
+                        trouble(problem)
+                    } else {
+                        hint
+                        if let ended { note(ended, isBad: endedBadly) }
+                    }
+                }
+                .padding(.horizontal, 12)
+                .transition(.opacity)
             }
         }
-        .padding(.horizontal, 12)
+        .frame(maxHeight: .infinity, alignment: choosing == nil ? .center : .top)
+    }
+
+    private var slots: some View {
+        HStack(spacing: 8) {
+            ForEach(Array(dota.settings.slots.enumerated()), id: \.offset) { slot, hero in
+                DotaSlot(
+                    number: slot + 1, hero: hero.map(DotaHeroes.hero), isChosen: choosing == slot,
+                    choose: { open(choosing == slot ? nil : slot) },
+                    clear: { dota.settings.clear(slot) }
+                )
+            }
+            DotaRandomTile()
+                .opacity(dota.settings.heroes.isEmpty ? 0.4 : 1)
+        }
+    }
+
+    /// Filling an empty slot goes on to the next empty one; replacing a hero is done with one click.
+    private func choose(_ hero: String, for slot: Int) {
+        let wasEmpty = dota.settings.slots[slot] == nil
+        dota.settings.put(hero, into: slot)
+        open(wasEmpty ? dota.settings.slots.firstIndex(of: nil) : nil)
+    }
+
+    /// The keyboard comes and goes with the picker's field. Not on the field's disappearing: a tab
+    /// that types may have taken it over by then.
+    private func open(_ slot: Int?) {
+        choosing = slot
+        wantsKeyboard = slot != nil
     }
 
     private var hint: some View {
-        Text("Keep Dota on screen: on a hidden desktop the match will be missed. Leave the mouse alone for the first few seconds.")
+        Text(
+            dota.settings.heroes.isEmpty
+                ? localized("Without heroes you pick yourself. Keep Dota on screen, and leave the mouse alone for the first few seconds.")
+                : localized("A hero who is banned or taken gives way to the next one, then to a random one. Keep Dota on screen, and leave the mouse alone at the start and on your turn to pick.")
+        )
             .font(.system(size: 11))
             .foregroundStyle(Theme.secondary)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: 380)
+            .frame(maxWidth: 470)
     }
 
     private func trouble(_ problem: DotaStore.Problem) -> some View {
@@ -66,7 +127,7 @@ struct DotaPane: View {
 
     private var endedBadly: Bool {
         switch dota.session?.outcome {
-        case .failed, .missed, .interrupted: true
+        case .failed, .missed, .interrupted, .unpicked: true
         default: false
         }
     }
@@ -98,6 +159,7 @@ struct DotaPane: View {
                         .foregroundStyle(.white)
                 }
             }
+            if let session = dota.session, dota.isRunning { DotaPlan(session: session) }
             if dota.isRunning {
                 DotaButton(title: localized("Stop")) { dota.stopSearch() }
                     .disabled(!dota.canStop)
@@ -120,7 +182,7 @@ struct DotaPane: View {
         case .waking: localized("Starting the service…")
         case .stopping: localized("Stopping the search…")
         case .starting where !dota.isRunning: localized("Connecting to the service…")
-        default: DotaWords.progress(dota.session?.state ?? .unknown)
+        default: dota.session.map(DotaWords.progress) ?? localized("Finishing…")
         }
     }
 
@@ -131,6 +193,8 @@ struct DotaPane: View {
         case .queueing: return dota.stopRefusal.map { localized("Not stopped, the search goes on: %@", $0) }
         case .ensureClient, .startSearch: return localized("Can be stopped once the search has begun")
         case .matchFound, .accepted: return localized("A found match is never declined")
+        case .drafting, .picking: return localized("Keep Dota on screen, and leave the mouse alone on your turn")
+        case .picked: return localized("If the other team chose the same hero, the next one will be picked")
         case .idle, .cancelled, .unknown: return nil
         }
     }
@@ -140,6 +204,277 @@ struct DotaPane: View {
         let (hours, minutes, seconds) = (total / 3600, total % 3600 / 60, total % 60)
         return hours > 0
             ? String(format: "%d:%02d:%02d", hours, minutes, seconds) : String(format: "%d:%02d", minutes, seconds)
+    }
+}
+
+// MARK: - Heroes
+
+/// A hero's portrait in its own proportions, 16 to 9; the name stands in for a missing file.
+private struct DotaPortrait: View {
+    let hero: DotaHero
+
+    var body: some View {
+        if let image = DotaHeroes.portrait(of: hero.key) {
+            Image(nsImage: image).resizable().interpolation(.high).aspectRatio(16 / 9, contentMode: .fit)
+        } else {
+            Theme.surface
+                .aspectRatio(16 / 9, contentMode: .fit)
+                .overlay(Text(hero.name).font(.system(size: 8)).foregroundStyle(Theme.secondary).padding(2))
+        }
+    }
+}
+
+private struct DotaBadge: View {
+    let number: Int
+    var size: CGFloat = 16
+
+    var body: some View {
+        Text(String(number))
+            .font(.system(size: size * 0.62, weight: .bold, design: .rounded))
+            .foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .background(Circle().fill(Color.black.opacity(0.65)))
+    }
+}
+
+/// One of the three choices: the portrait with its number, or a place to put one.
+private struct DotaSlot: View {
+    let number: Int
+    let hero: DotaHero?
+    let isChosen: Bool
+    let choose: () -> Void
+    let clear: () -> Void
+    @State private var isHovered = false
+
+    private static let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+
+    var body: some View {
+        Button(action: choose) {
+            ZStack {
+                if let hero {
+                    DotaPortrait(hero: hero)
+                        .overlay(alignment: .bottom) { caption(hero.name) }
+                        .id(hero)
+                        .transition(.opacity)
+                } else {
+                    Self.shape.fill(isHovered || isChosen ? Theme.surfaceHover : Theme.surface)
+                        .overlay {
+                            Image(systemName: "plus")
+                                .font(.system(size: 15, weight: .medium))
+                                .foregroundStyle(isHovered || isChosen ? .white : Theme.secondary)
+                        }
+                }
+            }
+            .aspectRatio(16 / 9, contentMode: .fit)
+            .clipShape(Self.shape)
+            .overlay(Self.shape.strokeBorder(isChosen ? Color.accentColor : Theme.hairline, lineWidth: isChosen ? 2 : 1))
+            .overlay(alignment: .topLeading) { DotaBadge(number: number).padding(5) }
+            .contentShape(Self.shape)
+        }
+        .buttonStyle(.plain)
+        .overlay(alignment: .topTrailing) {
+            if hero != nil, isHovered {
+                Button(action: clear) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 16, height: 16)
+                        .background(Circle().fill(Color.black.opacity(0.65)))
+                        .padding(5)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(localized("Remove"))
+                .accessibilityLabel(localized("Remove"))
+                .transition(.opacity)
+            }
+        }
+        .onHover { isHovered = $0 }
+        .animation(Theme.contentAnimation, value: isHovered)
+        .help(hero?.name ?? localized("Choose a hero"))
+        .accessibilityLabel("\(number). \(hero?.name ?? localized("Choose a hero"))")
+    }
+
+    private func caption(_ name: String) -> some View {
+        Text(name)
+            .font(.system(size: 10, weight: .semibold))
+            .foregroundStyle(.white)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 6)
+            .padding(.top, 12)
+            .padding(.bottom, 4)
+            .background(LinearGradient(colors: [.clear, .black.opacity(0.8)], startPoint: .top, endPoint: .bottom))
+    }
+}
+
+/// The fourth choice, which is always there: a random hero of those left.
+private struct DotaRandomTile: View {
+    var body: some View {
+        RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .strokeBorder(Theme.hairline, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+            .aspectRatio(16 / 9, contentMode: .fit)
+            .overlay {
+                VStack(spacing: 4) {
+                    Image(systemName: "dice.fill").font(.system(size: 17))
+                    Text("Random").font(.system(size: 10, weight: .semibold))
+                }
+                .foregroundStyle(Theme.secondary)
+            }
+            .help(localized("Picked when all three are banned or taken"))
+            .accessibilityElement(children: .combine)
+    }
+}
+
+/// Every hero of the game, narrowed by typing. Return takes the first one.
+private struct DotaHeroPicker: View {
+    let settings: DotaSettings
+    let slot: Int
+    @Binding var wantsKeyboard: Bool
+    let setFieldShown: (Bool) -> Void
+    let choose: (String) -> Void
+    let close: () -> Void
+
+    @State private var query = ""
+    @State private var hovered: String?
+    @FocusState private var focused: Bool
+
+    private static let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 7)
+
+    var body: some View {
+        let matches = DotaHeroes.matching(query)
+        VStack(spacing: 8) {
+            field(first: matches.first)
+            if matches.isEmpty {
+                Text("No heroes match")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .padding(.top, 8)
+            } else {
+                ScrollView(showsIndicators: false) {
+                    LazyVGrid(columns: Self.columns, spacing: 6) {
+                        ForEach(matches) { tile($0) }
+                    }
+                    // Room for the hovered tile of the first row to grow into.
+                    .padding(.vertical, 3)
+                }
+            }
+        }
+        .onChange(of: slot) { query = "" }
+    }
+
+    private func field(first: DotaHero?) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(Theme.tertiary)
+            TextField(localized("Search hero"), text: $query)
+                .textFieldStyle(.plain)
+                .font(.system(size: 11))
+                .foregroundStyle(.white)
+                .tint(Theme.secondary)
+                .focused($focused)
+                .onSubmit { if let first, !query.allSatisfy(\.isWhitespace) { choose(first.key) } }
+                .onKeyPress(.escape) {
+                    if query.isEmpty { close() } else { query = "" }
+                    return .handled
+                }
+            Button(localized("Done"), action: close)
+                .buttonStyle(.plain)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(.white)
+        }
+        .padding(.horizontal, 9)
+        .frame(height: 26)
+        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Theme.surface))
+        .onAppear {
+            setFieldShown(true)
+            // A pass later: a focus asked for while the field is still going on screen is dropped.
+            DispatchQueue.main.async { focused = wantsKeyboard }
+        }
+        .onChange(of: wantsKeyboard) { _, wants in focused = wants }
+        .onDisappear { setFieldShown(false) }
+    }
+
+    private func tile(_ hero: DotaHero) -> some View {
+        let taken = settings.slots.firstIndex(of: hero.key)
+        let isHovered = hovered == hero.key
+        return Button { choose(hero.key) } label: {
+            VStack(spacing: 2) {
+                DotaPortrait(hero: hero)
+                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .strokeBorder(taken == slot ? Color.accentColor : .clear, lineWidth: 2)
+                    }
+                    .overlay(alignment: .topLeading) {
+                        if let taken { DotaBadge(number: taken + 1, size: 13).padding(3) }
+                    }
+                Text(hero.name)
+                    .font(.system(size: 8.5))
+                    .foregroundStyle(isHovered ? .white : Theme.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .scaleEffect(isHovered ? 1.05 : 1)
+        .animation(Theme.contentAnimation, value: isHovered)
+        .onHover { inside in
+            if inside { hovered = hero.key } else if isHovered { hovered = nil }
+        }
+        .help(hero.name)
+        .accessibilityLabel(hero.name)
+    }
+}
+
+/// What the search on screen was asked for, with the hero it is picking or has picked lit.
+private struct DotaPlan: View {
+    let session: DotaSession
+
+    var body: some View {
+        HStack(spacing: 6) {
+            if let mode = session.mode {
+                Text(DotaMode(rawValue: mode).map(DotaWords.mode) ?? mode)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Theme.secondary)
+                    .padding(.trailing, 2)
+            }
+            if session.picksHero {
+                ForEach(heroes) { hero in
+                    DotaPortrait(hero: hero)
+                        .frame(height: 30)
+                        .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+                        .opacity(lit == nil && !isRandom || lit == hero ? 1 : 0.3)
+                        .help(hero.name)
+                }
+                if session.state != .picked || lit == nil {
+                    Image(systemName: "dice.fill")
+                        .font(.system(size: 14))
+                        .foregroundStyle(Theme.secondary)
+                        .opacity(lit == nil || isRandom ? 1 : 0.3)
+                        .help(localized("Random"))
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var planned: [DotaHero] { (session.heroList ?? []).map(DotaHeroes.hero) }
+    /// The hero being picked or picked; none while waiting for the turn, or when his name is unknown.
+    private var lit: DotaHero? {
+        guard session.state == .picking || session.state == .picked, let name = session.pick?.detail else { return nil }
+        return DotaHeroes.all.first { $0.name == name }
+    }
+    private var isRandom: Bool { session.state == .picking && session.pick?.detail == nil }
+
+    /// The planned ones, and the one it got if it is none of them.
+    private var heroes: [DotaHero] {
+        guard let lit, !planned.contains(lit) else { return planned }
+        return planned + [lit]
     }
 }
 

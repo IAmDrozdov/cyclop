@@ -18,6 +18,7 @@ from autoq.actuation import ActionNotConfirmed
 from autoq.clock import Clock
 from autoq.config import Config, UnknownPreset
 from autoq.daemon import Daemon
+from autoq.heroes import UnknownHero
 from autoq.orchestrator import CancelRefused, NoActiveSession, SessionAlreadyRunning
 from autoq.perception.replay import FrameSourceError
 from autoq.session import (
@@ -177,7 +178,7 @@ def create_app(
             )
         except SessionAlreadyRunning as exc:
             raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
-        except (UnknownPreset, FrameSourceError) as exc:
+        except (UnknownPreset, UnknownHero, FrameSourceError) as exc:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
         return SessionOut.of(record)
 

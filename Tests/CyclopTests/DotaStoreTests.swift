@@ -17,6 +17,7 @@ struct DotaStoreTests {
         private var trouble: [String: DotaError] = [:]
         private var missing: [String] = []
         private var comesUpOnWake = false
+        private var heroes: [String] = []
 
         private func locked<T>(_ body: () throws -> T) rethrows -> T { try lock.withLock(body) }
 
@@ -25,6 +26,8 @@ struct DotaStoreTests {
         /// Сколько потоков открыто и ещё не закрыто этой стороной или той.
         var openStreams: Int { count("events") - locked { closed } }
         var session: DotaSession? { locked { current } }
+        /// Герои последнего начатого поиска.
+        var asksFor: [String] { locked { heroes } }
 
         // Чем ответить: ошибка по имени вызова, «all» — сервис лежит целиком.
         func fail(_ call: String, _ error: DotaError?) { locked { trouble[call] = error } }
@@ -40,7 +43,8 @@ struct DotaStoreTests {
 
         func begin(id: String = "s1") {
             locked {
-                current = DotaSession(id: id, source: "live", state: .idle, startedAt: Date(), transitions: [])
+                current = DotaSession(
+                    id: id, source: "live", state: .idle, startedAt: Date(), transitions: [], heroList: heroes)
             }
             move(to: .ensureClient, "command:start")
         }
@@ -77,6 +81,7 @@ struct DotaStoreTests {
 
         func start(_ search: DotaSearch) async throws -> DotaSession {
             try answer("start \(search.preset) \(search.source)")
+            locked { heroes = search.heroList }
             begin()
             return session!
         }
@@ -131,10 +136,12 @@ struct DotaStoreTests {
         let store: DotaStore
         var folded = 0
 
-        init() {
+        init(_ settings: DotaSettings = DotaSettings()) {
             store = DotaStore(
-                client: service, announcer: ears,
-                pace: .init(poll: .milliseconds(5), wake: .milliseconds(150), retry: .milliseconds(5), silence: .milliseconds(150)))
+                client: service, announcer: ears, settings: settings,
+                pace: .init(poll: .milliseconds(5), wake: .milliseconds(150), retry: .milliseconds(5),
+                    // Запас на медленные таймеры: рядом с игрой сон на 5 мс длится около 90.
+                    silence: .milliseconds(800)))
             store.onPress = { [weak self] in self?.folded += 1 }
         }
 
@@ -151,9 +158,22 @@ struct DotaStoreTests {
             await until { store.session?.state == .queueing }
         }
 
-        func move(to state: DotaState) async {
-            service.move(to: state)
-            await until { store.session?.state == state }
+        func move(to state: DotaState, detail: String? = nil) async {
+            service.move(to: state, "screen", detail)
+            await until { store.session?.state == state && store.session?.lastSeq == service.session?.lastSeq }
+        }
+
+        /// Принятый матч с двумя выбранными героями.
+        static func drafting() async -> Bench {
+            var settings = DotaSettings()
+            settings.put("axe", into: 0)
+            settings.put("zuus", into: 1)
+            let bench = Bench(settings)
+            await bench.search()
+            await bench.move(to: .matchFound)
+            await bench.move(to: .accepted)
+            await bench.move(to: .drafting)
+            return bench
         }
 
         func end(_ outcome: DotaOutcome, _ trigger: String = "session_end", _ detail: String? = nil) async {
@@ -324,6 +344,84 @@ struct DotaStoreTests {
         await bench.move(to: .matchFound)
         await bench.move(to: .accepted)
         #expect(bench.ears.news == [.accepted, .accepted])
+    }
+
+    // MARK: - Герои
+
+    @Test func thePressAsksForTheModeAndTheHeroesInTheirOrder() async {
+        var settings = DotaSettings()
+        settings.mode = .turbo
+        settings.put("zuus", into: 2)
+        settings.put("axe", into: 0)
+        let bench = Bench(settings)
+        await bench.search()
+        #expect(bench.service.count("start turbo live") == 1)
+        #expect(bench.service.asksFor == ["axe", "zuus"])
+    }
+
+    @Test func thePickIsFollowedFromTheTurnToTheHero() async {
+        let bench = await Bench.drafting()
+        #expect(bench.ears.news == [.willPick])
+        #expect(bench.store.hold == .quiet)
+        #expect(!bench.store.canStop)
+        await bench.move(to: .picking, detail: "Axe")
+        #expect(bench.store.hold == .clear)
+        #expect(DotaWords.progress(bench.store.session!).contains("Axe"))
+        await bench.move(to: .picking, detail: "Zeus")
+        #expect(DotaWords.progress(bench.store.session!).contains("Zeus"))
+        await bench.move(to: .picked, detail: "Zeus")
+        #expect(bench.store.hold == .quiet)
+        #expect(bench.ears.news == [.willPick, .picked("Zeus")])
+        await bench.end(.picked, "strategy_time")
+        #expect(bench.ears.news == [.willPick, .picked("Zeus")])
+        #expect(DotaWords.ending(bench.store.session!).contains("Zeus"))
+    }
+
+    /// Обе команды взяли одного героя: он уходит, и пик идёт заново.
+    @Test func aSecondPickIsToldToo() async {
+        let bench = await Bench.drafting()
+        await bench.move(to: .picking, detail: "Axe")
+        await bench.move(to: .picked, detail: "Axe")
+        await bench.move(to: .picking, detail: "Zeus")
+        await bench.move(to: .picked, detail: "Zeus")
+        #expect(bench.ears.news == [.willPick, .picked("Axe"), .picked("Zeus")])
+    }
+
+    @Test func aPickMissedByTheStreamIsToldAtTheEnd() async {
+        let bench = await Bench.drafting()
+        bench.service.move(to: .picking, "turn", heard: false)
+        bench.service.move(to: .picked, "action:pick", "Pudge", heard: false)
+        await bench.end(.picked)
+        #expect(bench.ears.news == [.willPick, .picked("Pudge")])
+    }
+
+    @Test func aHeroNotPickedIsToldWithTheReason() async {
+        let bench = await Bench.drafting()
+        await bench.end(.unpicked, "draft_gone", "the draft is not on the screen")
+        #expect(bench.ears.news.count == 2)
+        #expect(bench.ears.news.last?.isGood == false)
+        #expect(bench.ears.news.last?.text.contains("the draft is not on the screen") == true)
+    }
+
+    /// Прежний сервис принимает список героев, но заканчивает на принятом матче.
+    @Test func aServiceThatDoesNotPickLeavesItToTheOwnerWithNews() async {
+        var settings = DotaSettings()
+        settings.put("axe", into: 0)
+        let bench = Bench(settings)
+        await bench.search()
+        await bench.move(to: .matchFound)
+        await bench.move(to: .accepted)
+        await bench.end(.accepted, "screen:in_match")
+        #expect(bench.ears.news == [.willPick, .accepted])
+    }
+
+    @Test func aMatchThatFellApartInItsDraftIsSearchedAgain() async {
+        let bench = await Bench.drafting()
+        await bench.move(to: .queueing)
+        #expect(bench.store.canStop)
+        await bench.move(to: .matchFound)
+        await bench.move(to: .accepted)
+        #expect(bench.ears.news == [.willPick, .willPick])
     }
 
     // MARK: - Чем кончилось

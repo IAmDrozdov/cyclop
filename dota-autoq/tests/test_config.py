@@ -31,9 +31,19 @@ def test_a_preset_table_overrides_only_the_fields_it_names(tmp_path: Path) -> No
     config = load_config(path)
 
     assert config.presets["turbo"].mode is Mode.TURBO
-    assert config.presets["turbo"].hero_list == ("zeus", "rubick")
+    assert config.presets["turbo"].hero_list == ("zuus", "rubick")
     assert config.presets["turbo"].pick_timing is PickTiming.LATE
     assert config.presets["ranked"].mode is Mode.RANKED
+
+
+def test_a_hero_the_game_does_not_have_is_rejected_by_name(tmp_path: Path) -> None:
+    path = tmp_path / "config.toml"
+    path.write_text(
+        '[api]\ntoken = "0123456789abcdef0123"\n[presets.turbo]\nhero_list = ["Zeuss"]\n'
+    )
+
+    with pytest.raises(ConfigError, match="Zeuss"):
+        load_config(path)
 
 
 def test_an_unknown_key_is_rejected_with_its_name(tmp_path: Path) -> None:
@@ -61,7 +71,7 @@ def test_session_settings_take_the_preset_unless_overridden(tmp_path: Path) -> N
     assert config.session_settings("turbo", source="replay:/f") == SessionSettings(
         preset="turbo",
         mode=Mode.TURBO,
-        hero_list=("zeus",),
+        hero_list=("zuus",),
         pick_timing=PickTiming.EARLY,
         source="replay:/f",
     )

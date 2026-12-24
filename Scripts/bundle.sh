@@ -89,6 +89,12 @@ if [ -f "$ROOT/Resources/AppIcon.icns" ]; then
     cp "$ROOT/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 fi
 
+# Логотип и герои для вкладки Dota 2. Список героев — файл самого сервиса, портреты
+# обновляет Scripts/heroes.py.
+cp "$ROOT/Resources/Dota2.svg" "$ROOT/dota-autoq/src/autoq/heroes.json" "$APP/Contents/Resources/"
+mkdir -p "$APP/Contents/Resources/Heroes"
+cp "$ROOT"/Resources/Heroes/*.jpg "$APP/Contents/Resources/Heroes/"
+
 # Таблицы строк кладутся прямо в бандл, а не через ресурсы SwiftPM: бандл здесь
 # собирается вручную, и .lproj рядом с исполняемым файлом — то, где их ищет сама
 # macOS. Язык она выбирает потом сама, по списку предпочитаемых у пользователя.

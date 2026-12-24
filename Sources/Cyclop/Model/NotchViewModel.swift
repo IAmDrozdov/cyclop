@@ -7,6 +7,9 @@ final class NotchViewModel: ObservableObject {
         case claude, shelf, clipboard, snippets, translate, caffeine, currency, teleprompter, meetings, keyboardLayout, todo, trackpad, dota, settings
         var id: String { rawValue }
 
+        /// A picture of our own in `Resources/`, drawn over `symbol`.
+        var logo: String? { self == .dota ? "Dota2" : nil }
+
         var symbol: String {
             switch self {
             case .claude: return "brain.head.profile"
@@ -59,8 +62,10 @@ final class NotchViewModel: ObservableObject {
         /// privacy switches — where a long list of switches in 208 pt is a
         /// list of three and a scroll, and settings is the one tab somebody
         /// opens specifically to go through the whole of it.
-        /// The trackpad has its picture above its sliders.
-        var wantsTallBody: Bool { self == .claude || self == .teleprompter || self == .trackpad || self == .settings }
+        /// The trackpad has its picture above its sliders, Dota its heroes above the button.
+        var wantsTallBody: Bool {
+            self == .claude || self == .teleprompter || self == .trackpad || self == .dota || self == .settings
+        }
 
         /// Every tab can be taken off the rail except the one the switches
         /// live on: with Settings gone there would be no way back.
@@ -346,10 +351,10 @@ final class NotchViewModel: ObservableObject {
     /// hover request on arrival is one chance, and a click has to be the
     /// second. With a script in it the tab is read, not written, and a click
     /// on play must not dim the caret of the window underneath.
-    /// Claude is the same: its buttons never take the keyboard, a field on screen does.
+    /// Claude and Dota are the same: their buttons never take the keyboard, a field on screen does.
     var clickTakesKeyboard: Bool {
         tab.needsKeyboard || (tab == .teleprompter && teleprompter.script.isEmpty)
-            || (tab == .claude && claude.fieldShown)
+            || (tab == .claude && claude.fieldShown) || (tab == .dota && dota.fieldShown)
     }
 
     /// The two pages of Settings; not saved, so Settings opens on Cyclop.
@@ -438,7 +443,10 @@ final class NotchViewModel: ObservableObject {
         self.caffeine = Demo.makeCaffeine()
         #else
         self.todo = TodoStore()
-        self.dota = DotaStore()
+        self.dota = DotaStore(
+            settings: DotaSettings(ConfigStore.shared.dota),
+            onSettingsChange: { ConfigStore.shared.dota = $0.config }
+        )
         self.meetings = MeetingStore()
         self.claude = ClaudeStore(defaultPlanChoice: { PlanChoice(ConfigStore.shared.planApproval) })
         self.caffeine = CaffeineStore(

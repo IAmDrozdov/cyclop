@@ -6,6 +6,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
+    from autoq.perception.draft import Draft
     from autoq.perception.layout import Point
 
 
@@ -38,6 +39,8 @@ class Observation:
     """Click targets the detector located, in proportions of the window."""
     facts: frozenset[str] = frozenset()
     """What else the frame shows, e.g. `unranked_page`, `turbo_on`, `queue_turbo`."""
+    draft: Draft | None = None
+    """With IN_MATCH: the draft, from the loading screen to strategy time."""
 
 
 class Perception(Protocol):
