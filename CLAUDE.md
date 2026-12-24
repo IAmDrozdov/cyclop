@@ -11,6 +11,7 @@ Run from the repo root.
 - `./Scripts/bundle.sh`: builds `build/Cyclop.app` (about 30 s; the first run also builds LocalVQE with CMake, which `brew install cmake` provides, and `CYCLOP_SKIP_LOCALVQE=1` skips it) and is the compile check. Plain `swift build` fails with Command Line Tools on the macOS 27 SDK, where `@State` is a macro; the script switches to an older SDK through `Scripts/sdk.sh`.
 - `./Scripts/test.sh`: unit tests (`swift test` plus the Command Line Tools paths for `Testing`).
 - `./Scripts/check-strings.py`: every on-screen string has a key in both `Resources/*.lproj/Localizable.strings`. CI runs the same check first.
+- The Dota 2 service is a Python program in `dota-autoq/` with its own `CLAUDE.md`, words and tests: run `uv run pytest`, `uv run mypy` and `uv run ruff check src tests` there after changing it. `uv run autoq install-agent` puts the change into the owner's running service and ends a search that is on, so check first that none is.
 - To run the app and see it working, use the `run-cyclop` skill.
 
 ## Done

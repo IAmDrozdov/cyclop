@@ -1,0 +1,11 @@
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+.DS_Store
+*.log
+.mypy_cache/
+.ruff_cache/
+.scratch/
+# The owner's own screenshots: other players' names are in them
+fixtures/macbook_builtin_2x/

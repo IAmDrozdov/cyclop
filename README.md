@@ -203,9 +203,11 @@ does switching the tab off.
 <img src="docs/images/readme/dota.png" alt="The Dota 2 tab during a search: Searching for a match, the time it has taken so far and a Stop button" width="644">
 
 **Find Match** opens Dota 2 if it is closed, starts a Ranked search and accepts the
-match when it is found. The work is done by dota-autoq, a service of the owner's that
-runs on the same Mac and is not part of Cyclop; without it the button only says that
-the service is not answering. The tab shows how far the search has come, and **Stop**
+match when it is found. The work is done by [dota-autoq](dota-autoq/README.md), a
+service in this repository that macOS runs beside Cyclop, so that a full-screen game
+does not slow it down. It is installed apart, once: `cd dota-autoq && uv run autoq
+install-agent`, with Screen Recording and Accessibility for its Python. Without it the
+button only says that the service is not answering. The tab shows how far the search has come, and **Stop**
 ends it while it is in the queue: a found match is never declined.
 
 The panel folds after the press. During a search nothing of Cyclop comes out over the

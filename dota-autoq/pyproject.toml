@@ -1,0 +1,60 @@
+[project]
+name = "dota-autoq"
+version = "0.1.0"
+description = "macOS daemon that queues Dota 2, accepts the match and picks a hero"
+readme = "README.md"
+requires-python = ">=3.15,<3.16"
+dependencies = [
+    "fastapi>=0.168.1",
+    "httpx>=0.29.0",
+    "numpy>=2.5.5",
+    "opencv-python-headless>=5.1.0.95",
+    "pydantic>=2.14.4",
+    "pyobjc-framework-applicationservices>=13.1",
+    "pyobjc-framework-cocoa>=13.1",
+    "pyobjc-framework-quartz>=13.1",
+    "pyobjc-framework-screencapturekit>=13.1",
+    "pyobjc-framework-vision>=13.1",
+    "uvicorn>=0.58.0",
+]
+
+[project.scripts]
+autoq = "autoq.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/autoq"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.mypy]
+python_version = "3.15"
+strict = true
+files = ["src", "tests"]
+mypy_path = "tests"
+
+[[tool.mypy.overrides]]
+# pyobjc ships no type information
+module = ["AppKit", "ApplicationServices", "Foundation", "objc", "Quartz", "ScreenCaptureKit", "Vision"]
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py315"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[dependency-groups]
+dev = [
+    "mypy>=2.5.0",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "ruff>=0.17.7",
+]

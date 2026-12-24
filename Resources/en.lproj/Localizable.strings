@@ -346,6 +346,7 @@
 "The search is over" = "The search is over";
 "The search did not start" = "The search did not start";
 "The dota-autoq service is not answering. Run in Terminal:" = "The dota-autoq service is not answering. Run in Terminal:";
+"The dota-autoq service is broken (error %lld). Install it again in Terminal:" = "The dota-autoq service is broken (error %lld). Install it again in Terminal:";
 "The service refused the token from its config. Restart it in Terminal:" = "The service refused the token from its config. Restart it in Terminal:";
 "The service has no permission: %@. Turn Python on in System Settings > Privacy & Security, then restart the service:" = "The service has no permission: %@. Turn Python on in System Settings > Privacy & Security, then restart the service:";
 "Screen Recording" = "Screen Recording";

@@ -297,7 +297,7 @@ The tab with one button, Find Match «Найти матч»: it opens Dota, star
 _Avoid_: autoqueue, bot
 
 **Service** «сервис»:
-dota-autoq, a separate program of the owner's on the same Mac that sees Dota, clicks in it and accepts the match. Cyclop asks it to and shows what it says.
+dota-autoq (the folder of that name here), a separate program on the same Mac that sees Dota, clicks in it and accepts the match. Cyclop asks it to and shows what it says.
 _Avoid_: backend, helper, daemon (its own docs say that)
 
 **Search** «поиск»:

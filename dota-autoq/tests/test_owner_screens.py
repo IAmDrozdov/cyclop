@@ -1,0 +1,134 @@
+"""The owner's own Dota screens, read by Apple Vision: MacBook (16:10 letterboxed) and monitor.
+
+Screenshots: fixtures/macbook_builtin_2x/owner_screenshots (first four from the MacBook, the
+match-found dialog from a 2560 x 1440 monitor) and owner_draft. They show other players, so they
+stay on the owner's Mac (.gitignore) and the tests are skipped without them.
+"""
+
+from pathlib import Path
+
+import cv2
+import numpy as np
+import pytest
+
+from autoq.perception import ScreenState
+from autoq.perception.classifier import Classification, Classifier, Look
+from autoq.perception.dota import DETECTORS
+from autoq.perception.layout import Image, Point
+from autoq.perception.vision import VisionTextReader
+
+FIXTURES = Path(__file__).parent.parent / "fixtures" / "macbook_builtin_2x"
+pytestmark = pytest.mark.skipif(not FIXTURES.exists(), reason="the owner's screenshots are local")
+CLASSIFIER = Classifier(DETECTORS, VisionTextReader())
+NEAR = 0.01
+"""A click lands within 1% of the window of the button's centre, measured by hand."""
+
+
+def screenshot(name: str, folder: str | None = None) -> Image:
+    folder = folder or ("owner_draft" if name.startswith("draft") else "owner_screenshots")
+    image = cv2.imread(str(FIXTURES / folder / name))
+    assert image is not None, name
+    return np.asarray(image, dtype=np.uint8)
+
+
+def classify(name: str, folder: str | None = None) -> Classification:
+    return CLASSIFIER.classify(screenshot(name, folder))
+
+
+def near(found: Point, x: float, y: float) -> bool:
+    return abs(found.x - x) < NEAR and abs(found.y - y) < NEAR
+
+
+def test_the_main_menu_offers_play_dota() -> None:
+    seen = classify("0001_main_menu.png")
+
+    assert seen.screen is ScreenState.MAIN_MENU
+    assert near(seen.targets["play_dota"], 0.870, 0.942)
+
+
+def test_the_play_panel_opens_on_ranked_by_default() -> None:
+    seen = classify("0002_play_panel.png")
+
+    assert seen.screen is ScreenState.PLAY_PANEL
+    assert seen.facts == {"ranked_page"}
+    assert near(seen.targets["find_match"], 0.870, 0.941)
+    assert near(seen.targets["unranked"], 0.820, 0.804)
+    assert "turbo" not in seen.targets
+
+
+def test_the_unranked_page_shows_which_modes_are_ticked() -> None:
+    seen = classify("0003_play_panel.png")
+
+    assert seen.screen is ScreenState.PLAY_PANEL
+    assert seen.facts == {"unranked_page", "turbo_on", "all_pick_off"}
+    assert near(seen.targets["turbo"], 0.788, 0.754)
+    assert near(seen.targets["all_pick"], 0.788, 0.676)
+    assert near(seen.targets["ranked"], 0.811, 0.564)
+
+
+def test_the_queue_names_its_mode_and_offers_the_red_cancel() -> None:
+    seen = classify("0004_queue_searching.png")
+
+    assert seen.screen is ScreenState.QUEUE_SEARCHING
+    assert seen.facts == {"queue_ranked", "queue_all_pick"}
+    assert near(seen.targets["cancel"], 0.956, 0.940)
+
+
+def test_match_found_on_the_monitor_locates_accept_above_the_dota_plus_panel() -> None:
+    seen = classify("0005_match_found.png")
+
+    assert seen.screen is ScreenState.MATCH_FOUND
+    assert seen.facts == {"match_all_pick"}
+    assert set(seen.targets) == {"accept"}
+    assert near(seen.targets["accept"], 0.498, 0.367)
+
+
+def test_a_live_ranked_match_found_locates_accept() -> None:
+    seen = classify("match_found.png", "live_ranked")
+
+    assert seen.screen is ScreenState.MATCH_FOUND
+    assert near(seen.targets["accept"], 0.499, 0.358)
+
+
+def test_the_box_after_an_answered_dialog_is_waiting_for_players() -> None:
+    seen = classify("waiting_for_players.png", "live_ranked")
+
+    assert seen.screen is ScreenState.WAITING_FOR_PLAYERS
+    assert seen.facts == {"returning"}
+    assert seen.targets == {}
+
+
+@pytest.mark.parametrize("name", ["pick_phase.png", "return_to_game.png"])
+def test_a_started_match_is_recognised_in_its_draft_and_from_the_menu(name: str) -> None:
+    assert classify(name, "live_ranked").screen is ScreenState.IN_MATCH
+
+
+def test_an_unread_accept_is_placed_under_the_title_on_the_button() -> None:
+    image = screenshot("0005_match_found.png")
+    image[500:555, 1170:1380] = image[520, 1100]  # paint the word over with the button's green
+
+    seen = CLASSIFIER.classify(image)
+
+    assert "accept_guessed" in seen.facts
+    assert near(seen.targets["accept"], 0.498, 0.367)
+
+
+def test_hero_selection_with_typed_letters_is_a_started_match() -> None:
+    assert classify("draft_typed_ru_2560x1440.png").screen is ScreenState.IN_MATCH
+
+
+@pytest.mark.parametrize(
+    ("name", "top", "aspect"),
+    [
+        ("0001_main_menu.png", 32 / 1960, 1.6),
+        ("0002_play_panel.png", 36 / 1964, 1.6),
+        ("0005_match_found.png", 0.0, 16 / 9),
+    ],
+)
+def test_the_macbook_letterbox_is_cut_and_the_monitor_is_drawn_whole(
+    name: str, top: float, aspect: float
+) -> None:
+    look = Look(screenshot(name))
+
+    assert look.content.y == pytest.approx(top, abs=0.002)
+    assert look.aspect == pytest.approx(aspect, abs=0.01)

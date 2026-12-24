@@ -117,7 +117,7 @@ struct DotaClientTests {
         (409, #"{"detail":"session abc is already running"}"#, .conflict("session abc is already running")),
         (422, #"{"detail":"missing macOS permission: Accessibility"}"#, .invalid("missing macOS permission: Accessibility")),
         (422, #"{"detail":[{"loc":["body","x"],"msg":"Extra inputs are not permitted","type":"t"}]}"#, .invalid("Extra inputs are not permitted")),
-        (500, "Internal Server Error", .other("HTTP 500")),
+        (500, "Internal Server Error", .broken(500)),
     ])
     func anErrorCarriesTheReasonOfTheService(status: Int, body: String, error: DotaError) async throws {
         let client = try Self.client(port: Stub.port(answering: .init(status: status, body: body)))

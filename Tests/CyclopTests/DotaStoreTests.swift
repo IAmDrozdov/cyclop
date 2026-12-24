@@ -211,7 +211,7 @@ struct DotaStoreTests {
     @Test(arguments: [
         (DotaError.unauthorized, DotaStore.Problem.unauthorized),
         (.invalid("missing macOS permission: Accessibility"), .failed("missing macOS permission: Accessibility")),
-        (.other("HTTP 500"), .failed("HTTP 500")),
+        (.broken(500), .broken(500)),
     ])
     func aRefusedStartIsSaidWithItsReason(error: DotaError, problem: DotaStore.Problem) async {
         let bench = Bench()
@@ -223,6 +223,18 @@ struct DotaStoreTests {
         #expect(bench.store.hold == .none)
         #expect(bench.ears.news == [.ended(DotaWords.problem(problem))])
         #expect(bench.service.openStreams == 0)
+    }
+
+    /// Папку сервиса перенесли вместе с репозиторием — команда ведёт туда, где собрано приложение.
+    @Test func theInstallCommandFollowsTheCheckout() throws {
+        let checkout = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("cyclop-checkout-\(UUID().uuidString)")
+        let service = checkout.appendingPathComponent("dota-autoq")
+        let app = checkout.appendingPathComponent("build/Cyclop.app")
+        #expect(DotaWords.serviceFolder(besides: app) == NSHomeDirectory() + "/pets/cyclop/dota-autoq")
+        try FileManager.default.createDirectory(at: service, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: checkout) }
+        try Data().write(to: service.appendingPathComponent("pyproject.toml"))
+        #expect(DotaWords.serviceFolder(besides: app) == service.path)
     }
 
     @Test func missingPermissionsAreNamedAndNothingIsStarted() async {

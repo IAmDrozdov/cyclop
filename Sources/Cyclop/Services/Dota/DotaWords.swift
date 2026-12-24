@@ -54,6 +54,8 @@ enum DotaWords {
             localized("The dota-autoq service is not answering. Run in Terminal:")
         case .unauthorized:
             localized("The service refused the token from its config. Restart it in Terminal:")
+        case .broken(let status):
+            localized("The dota-autoq service is broken (error %lld). Install it again in Terminal:", status)
         case .permissions(let names):
             localized(
                 "The service has no permission: %@. Turn Python on in System Settings > Privacy & Security, then restart the service:",
@@ -64,5 +66,13 @@ enum DotaWords {
     }
 
     /// Installs the service's agent again, which also restarts it.
-    static let installCommand = "cd \(NSHomeDirectory())/pets/dota-autoq && uv run autoq install-agent"
+    static let installCommand = "cd '\(serviceFolder(besides: Bundle.main.bundleURL))' && uv run autoq install-agent"
+
+    /// `dota-autoq/` of the checkout this copy was built in (`build/Cyclop.app`), so that a moved
+    /// checkout is found; for a copy elsewhere, the owner's checkout.
+    static func serviceFolder(besides app: URL) -> String {
+        let folder = app.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("dota-autoq")
+        if FileManager.default.fileExists(atPath: folder.appendingPathComponent("pyproject.toml").path) { return folder.path }
+        return NSHomeDirectory() + "/pets/cyclop/dota-autoq"
+    }
 }

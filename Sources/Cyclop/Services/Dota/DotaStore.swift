@@ -11,6 +11,7 @@ final class DotaStore: ObservableObject {
     enum Problem: Equatable {
         case notAnswering
         case unauthorized
+        case broken(Int)
         case permissions([String])
         case failed(String)
 
@@ -18,6 +19,7 @@ final class DotaStore: ObservableObject {
             switch error as? DotaError {
             case .unreachable: self = .notAnswering
             case .unauthorized: self = .unauthorized
+            case .broken(let status): self = .broken(status)
             case .notFound(let text), .conflict(let text), .invalid(let text), .other(let text): self = .failed(text)
             case nil: self = .failed(error.localizedDescription)
             }

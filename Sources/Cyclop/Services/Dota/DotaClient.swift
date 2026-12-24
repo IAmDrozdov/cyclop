@@ -7,6 +7,8 @@ enum DotaError: Error, Equatable {
     case notFound(String)
     case conflict(String)
     case invalid(String)
+    /// The service itself is broken, by its own code: it needs installing again.
+    case broken(Int)
     case other(String)
 
     init(status: Int, detail: String) {
@@ -15,6 +17,7 @@ enum DotaError: Error, Equatable {
         case 404: self = .notFound(detail)
         case 409: self = .conflict(detail)
         case 422: self = .invalid(detail)
+        case 500...: self = .broken(status)
         default: self = .other(detail.isEmpty ? "HTTP \(status)" : detail)
         }
     }

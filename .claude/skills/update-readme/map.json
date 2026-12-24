@@ -10,7 +10,7 @@
     "demo": "Sources/Cyclop/App/Demo.swift",
     "skill": ".claude/skills/update-readme"
   },
-  "watch": ["Sources/", "Scripts/", "Resources/", "Package.swift", "Package.resolved", "SECURITY.md", "CONTEXT.md", "CONTRIBUTING.md", "LICENSE", "docs/architecture.md", "docs/architecture.ru.md", "docs/adr/", ".github/", "{skill}/shoot.sh"],
+  "watch": ["Sources/", "dota-autoq/src/", "Scripts/", "Resources/", "Package.swift", "Package.resolved", "SECURITY.md", "CONTEXT.md", "CONTRIBUTING.md", "LICENSE", "docs/architecture.md", "docs/architecture.ru.md", "docs/adr/", ".github/", "{skill}/shoot.sh"],
   "ignore": ["Resources/AppIcon.icns", "Scripts/make-icon.swift", ".github/ISSUE_TEMPLATE/", ".github/PULL_REQUEST_TEMPLATE.md", ".github/dependabot.yml", ".github/workflows/stale.yml", "Resources/ru.lproj/"],
   "frame": ["{src}/Notch/", "{ui}/NotchContentView.swift", "{ui}/NotchShape.swift", "{ui}/Theme.swift", "{ui}/SpoilerField.swift", "{src}/Model/NotchViewModel.swift", "{src}/Model/RailOrder.swift", "Resources/en.lproj/", "{demo}", "{skill}/shoot.sh", "Scripts/bundle.sh"],
   "sections": [
@@ -28,7 +28,7 @@
     {"heading": "Layout", "heading_ru": "Раскладка", "paths": ["{svc}/KeyboardLayout.swift", "{ui}/KeyboardLayoutPane.swift"]},
     {"heading": "To-Do", "heading_ru": "Дела", "paths": ["{svc}/TodoStore.swift", "{svc}/ReminderPort.swift", "{ui}/TodoPane.swift", "Sources/Cyclop/App/ReminderCenter.swift"]},
     {"heading": "Trackpad", "heading_ru": "Трекпад", "paths": ["{svc}/Trackpad/", "{ui}/TrackpadPane.swift", "{ui}/TrackpadPicture.swift", "{src}/Notch/NoticePanel.swift"]},
-    {"heading": "Dota 2", "heading_ru": "Dota 2", "paths": ["{svc}/Dota/", "{ui}/DotaPane.swift"]},
+    {"heading": "Dota 2", "heading_ru": "Dota 2", "paths": ["{svc}/Dota/", "{ui}/DotaPane.swift", "dota-autoq/src/"]},
     {"heading": "Permissions", "heading_ru": "Разрешения", "paths": ["Scripts/bundle.sh", "Resources/Cyclop.entitlements", "SECURITY.md", "{svc}/Claude/ClaudeOpener.swift", "{svc}/Claude/ClaudeSettingsEdit.swift", "{svc}/Claude/ClaudeSettingsFile.swift", "{svc}/Meetings/MeetingRecorder.swift", "{svc}/Meetings/MeetingStore.swift", "{svc}/ShelfStore.swift"]},
     {"heading": "What stays on this Mac", "heading_ru": "Что остаётся на этом Mac", "paths": ["{svc}/Support.swift", "{svc}/ConfigStore.swift", "{svc}/ScreenshotVault.swift", "{svc}/CurrencyStore.swift", "{svc}/Meetings/ParakeetEngine.swift", "{svc}/Meetings/SpeechModels.swift", "{svc}/Meetings/SummaryWriter.swift", "{svc}/Claude/ClaudeListener.swift", "SECURITY.md"]},
     {"heading": "Install", "heading_ru": "Установка", "paths": [".github/workflows/release.yml", "Scripts/notarize.sh"]},
