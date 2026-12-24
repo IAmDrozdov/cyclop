@@ -30,7 +30,7 @@ struct DotaServiceTests {
         #expect(store.problem == nil)
         #expect(store.session?.transitions.map(\.toState) == [.ensureClient, .startSearch, .queueing, .matchFound, .accepted, .idle])
         #expect(store.session?.outcome == .accepted)
-        #expect(ears.news == [.accepted])
+        #expect(ears.news == [.accepted, .started])
     }
 
     @Test(.enabled(if: ProcessInfo.processInfo.environment["CYCLOP_DOTA_DRAFT"] != nil))

@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Idle: the mode, the heroes to pick, the button, and why the last press led nowhere. A click on a
+/// Idle: the mode with its roles, the heroes to pick, the button, and why the last press led nowhere. A click on a
 /// hero's slot puts every hero of the game under the slots.
 /// During a search: what the service is doing, and Stop while there is a queue to leave.
 struct DotaPane: View {
@@ -39,6 +39,7 @@ struct DotaPane: View {
                 NotchSegmented(selection: $dota.settings.mode, options: DotaMode.allCases, label: DotaWords.mode)
                     .frame(width: 200)
                     .transition(.opacity)
+                if dota.settings.mode == .ranked { roles.transition(.opacity) }
             }
             slots
             if let slot = choosing {
@@ -62,6 +63,25 @@ struct DotaPane: View {
             }
         }
         .frame(maxHeight: .infinity, alignment: choosing == nil ? .center : .top)
+    }
+
+    private var roles: some View {
+        VStack(spacing: 5) {
+            HStack(spacing: 14) {
+                ForEach(DotaRole.allCases, id: \.self) { role in
+                    DotaCheckbox(title: DotaWords.role(role), isOn: Binding(
+                        get: { dota.settings.roles.contains(role) },
+                        set: { on in if on { dota.settings.roles.insert(role) } else { dota.settings.roles.remove(role) } }
+                    ))
+                }
+            }
+            if dota.settings.roles.isEmpty {
+                Text("With no roles ticked, the search uses the ones ticked in Dota.")
+                    .font(.system(size: 10))
+                    .foregroundStyle(Theme.tertiary)
+                    .transition(.opacity)
+            }
+        }
     }
 
     private var slots: some View {
@@ -128,6 +148,7 @@ struct DotaPane: View {
     private var endedBadly: Bool {
         switch dota.session?.outcome {
         case .failed, .missed, .interrupted, .unpicked: true
+        case .accepted: dota.session?.sawStart == false
         default: false
         }
     }
@@ -438,7 +459,7 @@ private struct DotaPlan: View {
     var body: some View {
         HStack(spacing: 6) {
             if let mode = session.mode {
-                Text(DotaMode(rawValue: mode).map(DotaWords.mode) ?? mode)
+                Text(([DotaMode(rawValue: mode).map(DotaWords.mode) ?? mode] + roles).joined(separator: " · "))
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Theme.secondary)
                     .padding(.trailing, 2)
@@ -463,6 +484,7 @@ private struct DotaPlan: View {
         .accessibilityElement(children: .combine)
     }
 
+    private var roles: [String] { (session.roles ?? []).compactMap(DotaRole.init).map(DotaWords.role) }
     private var planned: [DotaHero] { (session.heroList ?? []).map(DotaHeroes.hero) }
     /// The hero being picked or picked; none while waiting for the turn, or when his name is unknown.
     private var lit: DotaHero? {
@@ -481,6 +503,44 @@ private struct DotaPlan: View {
 private extension DotaStore.Problem {
     /// Whether the service has to be started again from Terminal.
     var needsCommand: Bool { if case .failed = self { false } else { true } }
+}
+
+/// Drawn, as `NotchToggleStyle` is and for the same reason: the panel is almost never key.
+private struct DotaCheckbox: View {
+    let title: String
+    @Binding var isOn: Bool
+    @State private var isHovered = false
+
+    private static let box = RoundedRectangle(cornerRadius: 4, style: .continuous)
+
+    var body: some View {
+        Button { isOn.toggle() } label: {
+            HStack(spacing: 5) {
+                Self.box
+                    .fill(isOn ? Color.accentColor : isHovered ? Theme.surfaceHover : Theme.surface)
+                    .overlay(Self.box.strokeBorder(isOn ? .clear : Theme.tertiary, lineWidth: 1))
+                    .overlay {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 8.5, weight: .bold))
+                            .foregroundStyle(.white)
+                            .opacity(isOn ? 1 : 0)
+                            .scaleEffect(isOn ? 1 : 0.6)
+                    }
+                    .frame(width: 14, height: 14)
+                Text(title)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(isOn || isHovered ? .white : Theme.secondary)
+                    .fixedSize()
+            }
+            .padding(.vertical, 3)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .animation(Theme.contentAnimation, value: isOn)
+        .animation(Theme.contentAnimation, value: isHovered)
+        .accessibilityRepresentation { Toggle(title, isOn: $isOn) }
+    }
 }
 
 private struct DotaButton: View {

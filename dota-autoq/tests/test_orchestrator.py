@@ -1,19 +1,20 @@
 import asyncio
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Collection
 from datetime import timedelta
 from pathlib import Path
 
 import pytest
-from fakes import T0, FailingPerception, FakeClock, ScriptedPerception, Seen, seen
+from fakes import T0, FailingPerception, FakeClock, ScriptedPerception, Seen, drafting, seen
 
 from autoq.actuation import ActionNotConfirmed, DryRunActuation
 from autoq.events import EventBus
 from autoq.history import HistoryStore
 from autoq.orchestrator import CancelRefused, NoActiveSession, Orchestrator, SessionAlreadyRunning
 from autoq.perception import Observation, ScreenState
+from autoq.perception.draft import Phase
 from autoq.perception.layout import Point
-from autoq.session import Mode, Outcome, PickTiming, SessionSettings, SessionState, Transition
+from autoq.session import Mode, Outcome, PickTiming, Role, SessionSettings, SessionState, Transition
 
 MENU = ScreenState.MAIN_MENU
 QUEUE = ScreenState.QUEUE_SEARCHING
@@ -313,6 +314,9 @@ async def test_a_failed_cancel_leaves_the_session_watching_the_queue(h: Harness)
 FOUND = ScreenState.MATCH_FOUND
 WAITING = ScreenState.WAITING_FOR_PLAYERS
 IN_MATCH = ScreenState.IN_MATCH
+"""The menu over a running game; LOADING and BANS are the match itself."""
+LOADING = drafting(Phase.LOADING)
+BANS = drafting(Phase.BAN)
 HIDDEN = seen(UNKNOWN, "no_frame")
 CLOSED = seen(UNKNOWN, "no_frame", "no_window")
 REHEARSAL = SessionSettings(
@@ -433,18 +437,53 @@ async def test_a_rehearsal_announces_the_next_match_after_a_requeue(h: Harness) 
 
 
 async def test_a_found_match_is_accepted_and_the_session_ends_once_it_starts(h: Harness) -> None:
-    session_id = await h.start(MENU, MENU, QUEUE, QUEUE, FOUND, FOUND, WAITING, WAITING, UNKNOWN)
+    loading = [UNKNOWN] * 20 + [LOADING] * 40  # a slow one: well over a minute
+    session_id = await h.start(
+        MENU, MENU, QUEUE, QUEUE, FOUND, FOUND, WAITING, WAITING, *loading, BANS
+    )
 
     transitions = await h.take(6)
 
     assert [(t.to_state, t.trigger) for t in transitions[3:]] == [
         ("match_found", "screen:match_found"),
         ("accepted", "action:accept"),
-        ("idle", "screen:unknown"),
+        ("idle", "screen:in_match"),
     ]
+    assert transitions[5].frame == f"frame-{8 + len(loading) + 2}"
     assert h.actuation.actions[-1] == "accept_match"
-    waited = (transitions[5].at - transitions[4].at).total_seconds()
-    assert 45 <= waited <= 60
+    record = h.history.session(session_id)
+    assert record is not None and record.outcome is Outcome.ACCEPTED
+
+
+@pytest.mark.parametrize("before", [[], [UNKNOWN] * 12, [LOADING] * 40, [IN_MATCH] * 12])
+async def test_a_match_somebody_missed_is_searched_for_again_however_late_it_falls_through(
+    h: Harness, before: list[ScreenState | Seen]
+) -> None:
+    returning = seen(WAITING, "returning")
+    await h.start(
+        MENU, MENU, QUEUE, QUEUE, FOUND, FOUND, WAITING, *before, returning, MENU, QUEUE, QUEUE,
+        FOUND, FOUND, WAITING, LOADING, LOADING, BANS,
+    )  # fmt: skip
+
+    transitions = await h.take(9)
+
+    assert [t.to_state for t in transitions[3:]] == [
+        "match_found", "accepted", "queueing", "match_found", "accepted", "idle",
+    ]  # fmt: skip
+    assert transitions[5].trigger == "requeue"
+    assert h.actuation.actions.count("accept_match") == 2
+
+
+async def test_a_draft_that_is_never_seen_ends_the_watch_without_a_started_match(
+    h: Harness,
+) -> None:
+    session_id = await h.start(MENU, MENU, QUEUE, QUEUE, FOUND, FOUND, WAITING, UNKNOWN)
+
+    accepted, end = (await h.take(6))[4:]
+
+    assert end.trigger == "match_watch_timeout"
+    assert (end.at - accepted.at).total_seconds() == pytest.approx(300, abs=10)
+    assert end.detail == "the draft was not seen; whether the match started is unknown"
     record = h.history.session(session_id)
     assert record is not None and record.outcome is Outcome.ACCEPTED
 
@@ -510,11 +549,21 @@ async def test_a_dialog_the_owner_answered_is_watched_without_claiming_an_accept
     h: Harness,
 ) -> None:
     h.actuation = DialogGone()
-    await h.start(MENU, MENU, QUEUE, QUEUE, FOUND, FOUND, WAITING, QUEUE, QUEUE)
+    await h.start(MENU, MENU, QUEUE, QUEUE, FOUND, FOUND, seen(WAITING, "returning"), QUEUE, QUEUE)
 
     transitions = await h.take(5)
 
     assert [t.to_state for t in transitions[3:]] == ["match_found", "queueing"]
+
+
+async def test_the_waiting_box_shows_that_the_owner_accepted_by_hand(h: Harness) -> None:
+    h.actuation = DialogGone()
+    await h.start(MENU, MENU, QUEUE, QUEUE, FOUND, FOUND, WAITING, WAITING, LOADING, BANS)
+
+    accepted, end = (await h.take(6))[4:]
+
+    assert (accepted.to_state, accepted.trigger) == ("accepted", "screen:waiting_for_players")
+    assert (end.to_state, end.trigger) == ("idle", "screen:in_match")
 
 
 async def test_ending_in_the_menu_after_an_accept_is_a_failure(h: Harness) -> None:
@@ -606,7 +655,7 @@ async def test_a_search_the_owner_cancelled_in_dota_ends_the_session(h: Harness)
 async def test_a_match_that_started_while_dota_was_hidden_ends_the_session_as_missed(
     h: Harness,
 ) -> None:
-    session_id = await h.start(MENU, MENU, QUEUE, QUEUE, HIDDEN, HIDDEN, UNKNOWN, IN_MATCH)
+    session_id = await h.start(MENU, MENU, QUEUE, QUEUE, HIDDEN, HIDDEN, UNKNOWN, LOADING, BANS)
 
     end = (await h.take(4))[3]
 
@@ -616,16 +665,38 @@ async def test_a_match_that_started_while_dota_was_hidden_ends_the_session_as_mi
     assert record is not None and record.outcome is Outcome.MISSED
 
 
+async def test_a_match_the_owner_accepted_out_of_sight_may_fall_through_while_it_loads(
+    h: Harness,
+) -> None:
+    await h.start(
+        MENU, MENU, QUEUE, QUEUE, HIDDEN, HIDDEN, *[LOADING] * 4, QUEUE, FOUND, FOUND, WAITING
+    )
+
+    assert [t.to_state for t in (await h.take(5))[3:]] == ["match_found", "accepted"]
+
+
+async def test_a_game_seen_only_from_the_menu_ends_the_queue_as_missed_after_a_while(
+    h: Harness,
+) -> None:
+    session_id = await h.start(MENU, MENU, QUEUE, QUEUE, HIDDEN, HIDDEN, IN_MATCH)
+
+    queueing, end = (await h.take(4))[2:]
+
+    assert (end.at - queueing.at).total_seconds() == pytest.approx(300, abs=20)
+    record = h.history.session(session_id)
+    assert record is not None and record.outcome is Outcome.MISSED
+
+
 async def test_a_draft_the_owner_watches_while_queueing_does_not_end_the_session(
     h: Harness,
 ) -> None:
-    await h.start(MENU, MENU, QUEUE, QUEUE, QUEUE, *[IN_MATCH] * 5, FOUND, FOUND, WAITING)
+    await h.start(MENU, MENU, QUEUE, QUEUE, QUEUE, *[BANS] * 5, FOUND, FOUND, WAITING)
 
     assert [t.to_state for t in (await h.take(5))[3:]] == ["match_found", "accepted"]
 
 
 async def test_an_accepted_match_ends_the_session_as_soon_as_its_draft_shows(h: Harness) -> None:
-    await h.start(MENU, MENU, QUEUE, QUEUE, FOUND, FOUND, WAITING, IN_MATCH)
+    await h.start(MENU, MENU, QUEUE, QUEUE, FOUND, FOUND, WAITING, BANS)
 
     accepted, end = (await h.take(6))[4:]
 
@@ -698,6 +769,22 @@ async def test_losing_sight_of_dota_while_queueing_is_logged_once(
     assert [m.split(" (")[0] for m in messages] == ["cannot see Dota", "Dota is visible again"]
 
 
+async def test_a_ranked_search_asks_for_its_roles(h: Harness) -> None:
+    ranked = SessionSettings(
+        preset="ranked",
+        mode=Mode.RANKED,
+        hero_list=(),
+        pick_timing=PickTiming.EARLY,
+        source="script",
+        roles=(Role.MID_LANE, Role.SAFE_LANE),
+    )
+    await h.orchestrator.start(ranked, ScriptedPerception([MENU, MENU], h.clock), h.actuation)
+    await h.take(2)
+    await h.run_for(1)
+
+    assert h.actuation.actions[-1] == "start_search:ranked:mid_lane:safe_lane"
+
+
 async def test_an_open_play_panel_is_a_valid_start_screen(h: Harness) -> None:
     await h.start(ScreenState.PLAY_PANEL, ScreenState.PLAY_PANEL, QUEUE, QUEUE)
 
@@ -705,7 +792,7 @@ async def test_an_open_play_panel_is_a_valid_start_screen(h: Harness) -> None:
 
 
 class UnconfirmedActuation(NoQueueActuation):
-    async def start_search(self, mode: Mode) -> None:
+    async def start_search(self, mode: Mode, roles: Collection[Role] = ()) -> None:
         raise ActionNotConfirmed("after clicking play_dota: expected play_panel", "frame-x.png")
 
 

@@ -117,6 +117,20 @@ def test_start_creates_a_session_that_reaches_queueing(api: httpx.Client, tmp_pa
     assert isinstance(session, dict) and session["id"] == created["id"]
 
 
+def test_the_roles_of_a_ranked_search_come_back_in_dotas_order(
+    api: httpx.Client, tmp_path: Path
+) -> None:
+    body = {"preset": "ranked", "source": replay(tmp_path, MENU), "roles": ["mid_lane", "support"]}
+
+    created = api.post("/session", json=body)
+
+    assert created.status_code == 201
+    assert created.json()["roles"] == ["support", "mid_lane"]
+    wait_for_state(api, "ensure_client")
+    refused = api.post("/session", json={**body, "roles": ["jungle"]})
+    assert refused.status_code == 422
+
+
 def test_a_second_start_while_a_session_runs_is_refused_with_409(
     api: httpx.Client, tmp_path: Path
 ) -> None:

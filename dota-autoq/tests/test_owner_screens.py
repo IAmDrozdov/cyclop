@@ -1,8 +1,9 @@
 """The owner's own Dota screens, read by Apple Vision: MacBook (16:10 letterboxed) and monitor.
 
 Screenshots: fixtures/macbook_builtin_2x/owner_screenshots (first four from the MacBook, the
-match-found dialog from a 2560 x 1440 monitor), owner_draft and live_draft. They show other
-players, so they stay on the owner's Mac (.gitignore) and the tests are skipped without them.
+match-found dialog from a 2560 x 1440 monitor), owner_draft, owner_2026_12_24 and live_draft.
+They show other players, so they stay on the owner's Mac (.gitignore) and the tests are skipped
+without them.
 """
 
 from pathlib import Path
@@ -17,12 +18,16 @@ from autoq.perception.dota import DETECTORS
 from autoq.perception.draft import Phase
 from autoq.perception.layout import Image, Point
 from autoq.perception.vision import VisionTextReader
+from autoq.session import Role
 
 FIXTURES = Path(__file__).parent.parent / "fixtures" / "macbook_builtin_2x"
 pytestmark = pytest.mark.skipif(not FIXTURES.exists(), reason="the owner's screenshots are local")
 CLASSIFIER = Classifier(DETECTORS, VisionTextReader())
 NEAR = 0.01
 """A click lands within 1% of the window of the button's centre, measured by hand."""
+
+
+ALL_ROLES = {f"{role}_on" for role in Role}
 
 
 def screenshot(name: str, folder: str | None = None) -> Image:
@@ -51,7 +56,7 @@ def test_the_play_panel_opens_on_ranked_by_default() -> None:
     seen = classify("0002_play_panel.png")
 
     assert seen.screen is ScreenState.PLAY_PANEL
-    assert seen.facts == {"ranked_page"}
+    assert seen.facts == {"ranked_page"} | ALL_ROLES
     assert near(seen.targets["find_match"], 0.870, 0.941)
     assert near(seen.targets["unranked"], 0.820, 0.804)
     assert "turbo" not in seen.targets
@@ -97,6 +102,60 @@ def test_the_box_after_an_answered_dialog_is_waiting_for_players() -> None:
     assert seen.screen is ScreenState.WAITING_FOR_PLAYERS
     assert seen.facts == {"returning"}
     assert seen.targets == {}
+
+
+def test_the_panel_the_owner_searches_from_is_read_on_both_pages() -> None:
+    ranked = classify("ranked_roles.png", "owner_2026_12_24")
+    unranked = classify("unranked_turbo.png", "owner_2026_12_24")
+
+    assert ranked.screen is unranked.screen is ScreenState.PLAY_PANEL
+    assert ranked.facts == {"ranked_page"} | ALL_ROLES
+    assert near(ranked.targets["unranked"], 0.842, 0.818)
+    assert unranked.facts == {"unranked_page", "turbo_on", "all_pick_off"}
+    assert near(unranked.targets["turbo"], 0.809, 0.765)
+    assert near(unranked.targets["find_match"], 0.884, 0.958)
+
+
+@pytest.mark.parametrize(
+    ("name", "folder", "x", "rows", "half"),
+    [
+        ("ranked_roles.png", "owner_2026_12_24", 2073, (805, 837, 869, 901, 933), 9),
+        ("0002_play_panel.png", "owner_screenshots", 2388, (1092, 1134, 1176, 1219, 1260), 11),
+    ],
+)
+def test_every_role_is_read_from_its_own_checkbox(
+    name: str, folder: str, x: int, rows: tuple[int, ...], half: int
+) -> None:
+    """On both displays: a checkbox is emptied by painting its light square black."""
+    image = screenshot(name, folder)
+    height, width = image.shape[:2]
+    for role, y in zip(Role, rows, strict=True):
+        emptied = image.copy()
+        emptied[y - half : y + half, x - half : x + half] = 0
+
+        seen = CLASSIFIER.classify(emptied)
+
+        assert seen.facts == {"ranked_page", f"{role}_off"} | ALL_ROLES - {f"{role}_on"}
+        assert abs(seen.targets[role].x * width - x) < half
+        assert abs(seen.targets[role].y * height - y) < half
+
+
+def test_a_match_somebody_did_not_accept_goes_back_to_the_queue() -> None:
+    seen = classify("returning.png", "owner_2026_12_24")
+
+    assert seen.screen is ScreenState.WAITING_FOR_PLAYERS
+    assert seen.facts == {"returning"}
+
+
+def test_the_owners_turn_and_the_hero_they_picked() -> None:
+    turn = classify("our_turn.png", "owner_2026_12_24")
+    after = classify("picked_rubick.png", "owner_2026_12_24")
+
+    assert turn.draft is not None and turn.draft.our_turn and not turn.draft.has_hero
+    assert {"slark", "lion", "queenofpain", "doom_bringer"} <= turn.draft.gone
+    assert turn.targets == {}  # nothing is chosen yet, and RANDOM is grey
+    assert after.draft is not None and not after.draft.our_turn
+    assert after.draft.picked == "rubick"
 
 
 @pytest.mark.parametrize("name", ["pick_phase.png", "return_to_game.png"])

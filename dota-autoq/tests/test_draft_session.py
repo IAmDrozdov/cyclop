@@ -24,8 +24,8 @@ BANS = drafting(Phase.BAN)
 WAITING = drafting()
 TURN = drafting(our_turn=True)
 STRATEGY = drafting(Phase.STRATEGY, has_hero=True)
-FOUND = (MENU, MENU, QUEUE, QUEUE, MATCH, MATCH, LOADING, LOADING)
-"""Up to the loading screen, whose two frames start the draft."""
+FOUND = (MENU, MENU, QUEUE, QUEUE, MATCH, MATCH, LOADING, LOADING, BANS, BANS)
+"""Up to the bans, whose two frames start the draft."""
 
 
 def has(key: str, *gone: str) -> Seen:
@@ -274,8 +274,8 @@ async def test_a_match_that_falls_apart_in_its_draft_goes_back_to_the_queue(benc
     picks = Picks()
 
     record = await bench.play(
-        picks, BANS, BANS, QUEUE, QUEUE, QUEUE, MATCH, MATCH, LOADING, LOADING, TURN, TURN,
-        STRATEGY, STRATEGY,
+        picks, BANS, BANS, QUEUE, QUEUE, QUEUE, MATCH, MATCH, LOADING, LOADING, BANS, BANS,
+        TURN, TURN, STRATEGY, STRATEGY,
     )  # fmt: skip
 
     states = [str(t.to_state) for t in record.transitions]
@@ -286,6 +286,26 @@ async def test_a_match_that_falls_apart_in_its_draft_goes_back_to_the_queue(benc
 
 async def test_a_match_that_falls_apart_without_a_queue_is_a_failure(bench: Bench) -> None:
     record = await bench.play(Picks(), BANS, BANS, MENU)
+
+    assert record.outcome is Outcome.FAILED
+
+
+async def test_a_match_that_falls_apart_after_the_pick_is_searched_for_again(bench: Bench) -> None:
+    picks = Picks()
+    again = (QUEUE, QUEUE, MATCH, MATCH, BANS, BANS, TURN, TURN, STRATEGY, STRATEGY)
+
+    record = await bench.play(picks, TURN, TURN, has("axe"), *[MENU] * 20, *again)
+
+    states = [str(t.to_state) for t in record.transitions]
+    assert states[states.index("picked") :] == [
+        "picked", "queueing", "match_found", "accepted", "drafting", "picking", "picked", "idle",
+    ]  # fmt: skip
+
+
+async def test_a_match_that_falls_apart_after_the_pick_without_a_queue_is_a_failure(
+    bench: Bench,
+) -> None:
+    record = await bench.play(Picks(), TURN, TURN, has("axe"), MENU)
 
     assert record.outcome is Outcome.FAILED
 
@@ -303,7 +323,7 @@ async def test_a_hidden_draft_is_brought_back_to_the_front(bench: Bench) -> None
 async def test_dota_hidden_right_after_the_accept_is_brought_back_too(bench: Bench) -> None:
     picks = Picks()
     hidden = seen(ScreenState.UNKNOWN, NO_FRAME)
-    back = (LOADING, LOADING, TURN, TURN, STRATEGY, STRATEGY)
+    back = (LOADING, LOADING, BANS, BANS, TURN, TURN, STRATEGY, STRATEGY)
 
     record = await bench.play(picks, *[hidden] * 12, *back, found=FOUND[:6])
 
@@ -316,6 +336,32 @@ async def test_a_match_never_seen_is_a_pick_that_did_not_happen(bench: Bench) ->
 
     record = await bench.play(Picks(), hidden, found=FOUND[:6])
 
+    assert record.outcome is Outcome.UNPICKED
+
+
+async def test_a_match_that_falls_through_while_loading_never_reaches_the_draft(
+    bench: Bench,
+) -> None:
+    picks = Picks()
+    again = (QUEUE, QUEUE, MATCH, MATCH, LOADING, LOADING, BANS, BANS, TURN, TURN)
+
+    record = await bench.play(
+        picks, *[LOADING] * 40, MENU, *again, STRATEGY, STRATEGY, found=FOUND[:6]
+    )
+
+    assert [str(t.to_state) for t in record.transitions][3:] == [
+        "match_found", "accepted", "queueing", "match_found", "accepted", "drafting", "picking",
+        "picked", "idle",
+    ]  # fmt: skip
+    assert picks.tried == ["pick_hero:axe"]
+
+
+async def test_a_screen_that_cannot_be_read_after_the_accept_calls_the_owner(bench: Bench) -> None:
+    record = await bench.play(Picks(), ScreenState.UNKNOWN, found=FOUND[:6])
+
+    accepted, end = record.transitions[-2:]
+    assert 90 <= (end.at - accepted.at).total_seconds() < 100
+    assert end.detail == "the draft is not on the screen"
     assert record.outcome is Outcome.UNPICKED
 
 

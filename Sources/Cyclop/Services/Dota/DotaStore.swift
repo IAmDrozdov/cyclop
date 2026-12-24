@@ -245,6 +245,10 @@ final class DotaStore: ObservableObject {
         switch (session.hasEnded, session.outcome) {
         case (false, _):
             switch session.state {
+            case .queueing:
+                guard toldMatch != nil else { return }
+                (toldMatch, self.toldPick) = (nil, nil)
+                announcer.announce(.fellThrough)
             case .accepted, .drafting, .picking:
                 guard !told else { return }
                 toldMatch = session.lastMatch
@@ -256,8 +260,7 @@ final class DotaStore: ObservableObject {
             default: break
             }
         case (true, .accepted):
-            // With heroes chosen, it is a service that does not know how to pick them yet.
-            if !told || session.picksHero { announcer.announce(.accepted) }
+            announcer.announce(session.sawStart ? .started : .ended(DotaWords.ending(session)))
         case (true, .picked):
             if !toldPick { announcer.announce(.picked(session.pick?.detail)) }
         case (true, .cancelled) where session.transitions.contains { $0.trigger == "command:cancel" }:

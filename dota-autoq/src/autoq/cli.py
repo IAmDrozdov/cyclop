@@ -13,7 +13,7 @@ import httpx
 import uvicorn
 
 from autoq.config import API_HOST, Config, ConfigError, default_config_path, load_config
-from autoq.session import PickTiming
+from autoq.session import PickTiming, Role
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -52,6 +52,11 @@ def _parser() -> argparse.ArgumentParser:
     )
     start.add_argument("--heroes", help="comma-separated hero list overriding the preset")
     start.add_argument("--pick-timing", choices=[t.value for t in PickTiming])
+    start.add_argument(
+        "--roles",
+        help=f"comma-separated Ranked roles to leave ticked in Dota: {', '.join(Role)};"
+        " empty leaves them as they are",
+    )
     start.add_argument(
         "--rehearsal",
         action="store_true",
@@ -128,6 +133,8 @@ def _start(config: Config, args: argparse.Namespace) -> None:
     body: dict[str, Any] = {"preset": args.preset, "source": _absolute_source(args.source)}
     if args.heroes is not None:
         body["hero_list"] = [hero.strip() for hero in args.heroes.split(",") if hero.strip()]
+    if args.roles is not None:
+        body["roles"] = [role.strip() for role in args.roles.split(",") if role.strip()]
     if args.pick_timing is not None:
         body["pick_timing"] = args.pick_timing
     if args.rehearsal:

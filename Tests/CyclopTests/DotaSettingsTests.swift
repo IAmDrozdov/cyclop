@@ -35,11 +35,25 @@ struct DotaSettingsTests {
         #expect(settings.slots == ["zuus", nil, "axe"])
     }
 
+    // MARK: - Роли
+
+    @Test func theRolesAreSentInDotasOrderAndOnlyForRanked() {
+        var settings = DotaSettings()
+        #expect(settings.search(source: "live").roles.isEmpty)
+        settings.roles = [.safeLane, .support]
+        #expect(settings.search(source: "live").roles == ["support", "safe_lane"])
+        settings.mode = .turbo
+        #expect(settings.search(source: "live").roles.isEmpty)
+        settings.mode = .ranked
+        #expect(settings.roles == [.support, .safeLane])
+    }
+
     // MARK: - config.json
 
     @Test func theSettingsSurviveTheFile() throws {
         var settings = DotaSettings()
         settings.mode = .turbo
+        settings.roles = [.safeLane, .hardSupport]
         settings.put("axe", into: 1)
         let file = try JSONEncoder().encode(settings.config)
         let read = try JSONDecoder().decode(ConfigStore.Dota.self, from: file)
@@ -47,10 +61,11 @@ struct DotaSettingsTests {
     }
 
     @Test func whatAHandEditGotWrongReadsAsEmpty() {
-        let config = ConfigStore.Dota(mode: "allpick", heroes: ["axe", "axe", "nobody", "zuus"])
+        let config = ConfigStore.Dota(mode: "allpick", heroes: ["axe", "axe", "nobody", "zuus"], roles: ["jungle", "mid_lane", "mid_lane"])
         let settings = DotaSettings(config, known: Self.heroes)
         #expect(settings.mode == .ranked)
         #expect(settings.slots == ["axe", nil, nil])
+        #expect(settings.roles == [.midLane])
     }
 
     @Test func aFileWithoutTheKeysReadsAsTheDefault() throws {

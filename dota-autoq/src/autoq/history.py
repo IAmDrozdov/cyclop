@@ -9,6 +9,7 @@ from autoq.session import (
     Mode,
     Outcome,
     PickTiming,
+    Role,
     SessionRecord,
     SessionSettings,
     SessionState,
@@ -26,7 +27,8 @@ CREATE TABLE sessions (
     started_at TEXT NOT NULL,
     ended_at TEXT,
     outcome TEXT,
-    rehearsal INTEGER NOT NULL DEFAULT 0
+    rehearsal INTEGER NOT NULL DEFAULT 0,
+    roles TEXT NOT NULL DEFAULT '[]'
 );
 CREATE TABLE transitions (
     session_id TEXT NOT NULL REFERENCES sessions(id),
@@ -40,19 +42,20 @@ CREATE TABLE transitions (
     PRIMARY KEY (session_id, seq)
 );
 """
-_SCHEMA_VERSION = 2
+_SCHEMA_VERSION = 3
 _MIGRATIONS = {
     1: """
 ALTER TABLE sessions ADD COLUMN rehearsal INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE transitions ADD COLUMN detail TEXT;
 """,
+    2: "ALTER TABLE sessions ADD COLUMN roles TEXT NOT NULL DEFAULT '[]';",
 }
 """Scripts that move a database from the keyed version to the next."""
 
 
 _SELECT_SESSION = (
     "SELECT id, preset, mode, hero_list, pick_timing, source, started_at, ended_at, outcome,"
-    " rehearsal FROM sessions"
+    " rehearsal, roles FROM sessions"
 )
 
 
@@ -80,8 +83,8 @@ class HistoryStore:
     ) -> None:
         self._db.execute(
             "INSERT INTO sessions"
-            " (id, preset, mode, hero_list, pick_timing, source, started_at, rehearsal)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            " (id, preset, mode, hero_list, pick_timing, source, started_at, rehearsal, roles)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 session_id,
                 settings.preset,
@@ -91,6 +94,7 @@ class HistoryStore:
                 settings.source,
                 started_at.isoformat(),
                 int(settings.rehearsal),
+                json.dumps(list(settings.roles)),
             ),
         )
 
@@ -135,7 +139,7 @@ class HistoryStore:
 
     def _record(self, row: tuple[str, ...]) -> SessionRecord:
         (session_id, preset, mode, hero_list, pick_timing, source, started, ended, outcome,
-         rehearsal) = row  # fmt: skip
+         rehearsal, roles) = row  # fmt: skip
         rows = self._db.execute(
             "SELECT seq, from_state, to_state, at, trigger, frame, detail FROM transitions"
             " WHERE session_id = ? ORDER BY seq",
@@ -150,6 +154,7 @@ class HistoryStore:
                 pick_timing=PickTiming(pick_timing),
                 source=source,
                 rehearsal=bool(rehearsal),
+                roles=tuple(Role(role) for role in json.loads(roles)),
             ),
             started_at=datetime.fromisoformat(started),
             ended_at=datetime.fromisoformat(ended) if ended else None,

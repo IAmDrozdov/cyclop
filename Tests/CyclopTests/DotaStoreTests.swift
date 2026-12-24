@@ -320,7 +320,7 @@ struct DotaStoreTests {
         #expect(bench.store.canStop)
     }
 
-    @Test func anAcceptedMatchIsToldOnceAndNotAgainAtTheEnd() async {
+    @Test func anAcceptedMatchIsNotYetAStartedOne() async {
         let bench = Bench()
         await bench.search()
         await bench.move(to: .matchFound)
@@ -328,8 +328,19 @@ struct DotaStoreTests {
         await bench.move(to: .accepted)
         #expect(bench.ears.news == [.accepted])
         await bench.end(.accepted, "screen:in_match")
-        #expect(bench.ears.news == [.accepted])
+        #expect(bench.ears.news == [.accepted, .started])
         #expect(bench.store.session?.outcome == .accepted)
+    }
+
+    @Test func aMatchWhoseStartWasNotSeenSendsTheOwnerToDota() async {
+        let bench = Bench()
+        await bench.search()
+        await bench.move(to: .matchFound)
+        await bench.move(to: .accepted)
+        await bench.end(.accepted, "match_watch_timeout", "the draft was not seen")
+        #expect(bench.ears.news.count == 2)
+        #expect(bench.ears.news.last?.isGood == false)
+        #expect(bench.ears.news.last?.text.contains("the draft was not seen") == true)
     }
 
     @Test func afterARequeueTheSearchGoesOnAndTheNextMatchIsToldToo() async {
@@ -340,10 +351,13 @@ struct DotaStoreTests {
         await bench.move(to: .accepted)
         await bench.move(to: .queueing)
         #expect(bench.store.canStop)
+        #expect(bench.store.isRunning)
         #expect(bench.store.session?.queuedAt == queued)
+        #expect(bench.ears.news == [.accepted, .fellThrough])
+        #expect(DotaNews.fellThrough.sound == nil)
         await bench.move(to: .matchFound)
         await bench.move(to: .accepted)
-        #expect(bench.ears.news == [.accepted, .accepted])
+        #expect(bench.ears.news == [.accepted, .fellThrough, .accepted])
     }
 
     // MARK: - Герои
@@ -412,7 +426,7 @@ struct DotaStoreTests {
         await bench.move(to: .matchFound)
         await bench.move(to: .accepted)
         await bench.end(.accepted, "screen:in_match")
-        #expect(bench.ears.news == [.willPick, .accepted])
+        #expect(bench.ears.news == [.willPick, .started])
     }
 
     @Test func aMatchThatFellApartInItsDraftIsSearchedAgain() async {
@@ -421,7 +435,7 @@ struct DotaStoreTests {
         #expect(bench.store.canStop)
         await bench.move(to: .matchFound)
         await bench.move(to: .accepted)
-        #expect(bench.ears.news == [.willPick, .willPick])
+        #expect(bench.ears.news == [.willPick, .fellThrough, .willPick])
     }
 
     // MARK: - Чем кончилось
@@ -431,7 +445,7 @@ struct DotaStoreTests {
         await bench.search()
         await bench.move(to: .matchFound)
         await bench.end(.accepted, "screen:in_match")
-        #expect(bench.ears.news == [.accepted])
+        #expect(bench.ears.news == [.started])
     }
 
     @Test(arguments: [
@@ -544,7 +558,7 @@ struct DotaStoreTests {
         #expect(bench.ears.news == [.accepted])
         #expect(bench.service.count("wake") == 0)
         await bench.end(.accepted, "screen:in_match")
-        #expect(bench.ears.news == [.accepted])
+        #expect(bench.ears.news == [.accepted, .started])
     }
 
     @Test func aGapInTheEventsIsFilledFromTheSession() async {

@@ -130,14 +130,16 @@ final class ConfigStore: ObservableObject {
         }
     }
 
-    /// The Dota 2 tab: the mode, and three hero keys with "" for an empty slot. See `DotaSettings`.
+    /// The Dota 2 tab: the mode, three hero keys with "" for an empty slot, and the Ranked roles. See `DotaSettings`.
     struct Dota: Codable, Equatable {
         var mode = "ranked"
         var heroes: [String] = []
+        var roles: [String] = []
 
-        init(mode: String = "ranked", heroes: [String] = []) {
+        init(mode: String = "ranked", heroes: [String] = [], roles: [String] = []) {
             self.mode = mode
             self.heroes = heroes
+            self.roles = roles
         }
 
         /// Same reason as `File.init(from:)`: a hand edit may keep one key.
@@ -146,6 +148,7 @@ final class ConfigStore: ObservableObject {
             let d = Dota()
             mode = try c.decodeIfPresent(String.self, forKey: .mode) ?? d.mode
             heroes = try c.decodeIfPresent([String].self, forKey: .heroes) ?? d.heroes
+            roles = try c.decodeIfPresent([String].self, forKey: .roles) ?? d.roles
         }
     }
 

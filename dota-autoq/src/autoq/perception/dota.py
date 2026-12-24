@@ -14,6 +14,7 @@ from autoq.perception.classifier import Detection, Detector, Look
 from autoq.perception.draft import read_draft
 from autoq.perception.layout import Anchor, AnchoredRegion, Point
 from autoq.perception.text import TextBox, find, matches
+from autoq.session import Role
 
 PROFILE = "macbook_builtin_2x"
 
@@ -28,6 +29,18 @@ with Dota Plus the quality panel and QUEUE AGAIN at y ~0.59)."""
 ACCEPT_BELOW_TITLE = 0.113
 """ACCEPT's centre under the title's centre, in picture heights (0.114 with the Dota Plus
 panel, 0.110 without); used only when OCR does not read ACCEPT."""
+ROLE_LABELS = {
+    Role.HARD_SUPPORT: "HARD SUPPORT",  # before SUPPORT, whose word it holds
+    Role.SUPPORT: "SUPPORT",
+    Role.OFF_LANE: "OFF LANE",
+    Role.MID_LANE: "MID LANE",
+    Role.SAFE_LANE: "SAFE LANE",
+}
+ROLE_BOX = 0.012
+"""A role's checkbox, its centre right of the page's text column, in picture heights. Its label is
+no guide: OCR takes the icon before it for a letter, or does not."""
+ROLE_BOX_HALF = 0.003
+"""Half the part of a role's checkbox that is looked at, in picture heights; the light is 0.011."""
 CHECKBOX_LEFT = 1.15
 """A mode checkbox's centre left of its label, in label heights."""
 DECLINE = ("DECLINE", "QUEUE AGAIN")
@@ -63,8 +76,14 @@ class PlayPanel:
             header = find(panel, phrase)
             if header is not None:
                 targets[name] = header.centre
-        if find(panel, "SELECT ROLE") is not None:
+        roles = find(panel, "SELECT ROLE")
+        if roles is not None:
             facts.add("ranked_page")
+            for role, box in _role_boxes(look, panel, roles).items():
+                targets[role] = box
+                state = _checked(look, box, ROLE_BOX_HALF * look.content.h)
+                if state is not None:
+                    facts.add(f"{role}_{'on' if state else 'off'}")
         tiles = {
             name: find(panel, phrase)
             for name, phrase in (("all_pick", "ALL PICK"), ("turbo", "TURBO"))
@@ -76,7 +95,7 @@ class PlayPanel:
                 continue
             box = _checkbox(look, label)
             targets[name] = box
-            state = _checked(look, box, label)
+            state = _checked(look, box, 0.3 * label.h)
             if state is not None:
                 facts.add(f"{name}_{'on' if state else 'off'}")
         return Detection(button.confidence, targets, frozenset(facts))
@@ -178,10 +197,24 @@ def _checkbox(look: Look, label: TextBox) -> Point:
     return Point(label.x - CHECKBOX_LEFT * label.h * height / width, label.centre.y)
 
 
-def _checked(look: Look, box: Point, label: TextBox) -> bool | None:
-    """Filled light square, or black inside; None when the probe sees neither."""
+def _role_boxes(look: Look, panel: tuple[TextBox, ...], title: TextBox) -> dict[Role, Point]:
+    """The checkboxes under SELECT ROLE whose labels were read."""
     height, width = look.image.shape[:2]
-    half = 0.3 * label.h
+    tokens = find(panel, "ROLE QUEUE TOKENS")
+    left = min(title.x, tokens.x) if tokens is not None else title.x
+    x = left + ROLE_BOX * look.content.h * height / width
+    boxes: dict[Role, Point] = {}
+    for line in panel:
+        role = next((r for r, name in ROLE_LABELS.items() if matches(line.text, name)), None)
+        if role is not None and line.y > title.y:
+            boxes[role] = Point(x, line.centre.y)
+    return boxes
+
+
+def _checked(look: Look, box: Point, half: float) -> bool | None:
+    """Filled light square, or black inside; None when the probe, `half` of the window's height
+    each way, sees neither."""
+    height, width = look.image.shape[:2]
     pixels = look.pixel_box(box, half * height / width, half)
     if pixels.size == 0:
         return None

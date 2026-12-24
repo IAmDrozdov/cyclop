@@ -13,7 +13,7 @@ from autoq.heroes import Hero, catalogue, finds, search_letters
 from autoq.perception import NO_FRAME, Observation, Perception, ScreenState
 from autoq.perception.draft import Draft, Phase
 from autoq.perception.layout import Point
-from autoq.session import Mode
+from autoq.session import Mode, Role
 
 log = logging.getLogger(__name__)
 
@@ -50,6 +50,10 @@ LONGEST_SEARCH = 16
 """Backspaces that clear the grid's search, whoever typed it."""
 SEARCH_DIMS = 0.8
 """Typed letters bring the grid's level under this share of what it was (0.6 in the frames)."""
+ROLE_CLICKS = 10
+"""Clicks on role checkboxes before a page that keeps changing is given up; five are enough."""
+FIND_TRIES = 5
+"""Find Match is set up again when the page changed before the click, at most this many times."""
 QUEUE_MODES = frozenset({"queue_turbo", "queue_ranked", "queue_all_pick"})
 """Facts the queue line gives about the queued mode."""
 
@@ -64,6 +68,10 @@ class ActionNotConfirmed(Exception):
 
 class TurnOver(ActionNotConfirmed):
     """The draft no longer lets the owner pick: the round ended or the team's slots are full."""
+
+
+class _NotClicked(ActionNotConfirmed):
+    """The click was not sent, so what it was for has not happened."""
 
 
 class _HasHero(Exception):
@@ -97,7 +105,9 @@ class Desktop(Protocol):
 class Actuation(Protocol):
     async def ensure_client(self) -> None: ...
 
-    async def start_search(self, mode: Mode) -> None: ...
+    async def start_search(self, mode: Mode, roles: Collection[Role] = ()) -> None:
+        """Queue for `mode`; `roles` are left the only ones ticked for Ranked, none as they are."""
+        ...
 
     async def cancel_search(self) -> None: ...
 
@@ -137,8 +147,8 @@ class DryRunActuation:
     async def ensure_client(self) -> None:
         self._record("ensure_client")
 
-    async def start_search(self, mode: Mode) -> None:
-        self._record(f"start_search:{mode}")
+    async def start_search(self, mode: Mode, roles: Collection[Role] = ()) -> None:
+        self._record(":".join(["start_search", mode, *roles]))
 
     async def cancel_search(self) -> None:
         self._record("cancel_search")
@@ -171,6 +181,11 @@ class DryRunActuation:
     def _record(self, action: str) -> None:
         self.actions.append(action)
         log.info("dry-run action %s", action)
+
+
+def _ticks(roles: Collection[Role]) -> set[str]:
+    """The facts of a Ranked page with `roles` the only ones ticked."""
+    return {f"{role}_{'on' if role in roles else 'off'}" for role in Role}
 
 
 class LiveActuation:
@@ -214,17 +229,41 @@ class LiveActuation:
             window.height,
         )
 
-    async def start_search(self, mode: Mode) -> None:
-        """Main menu, then the play panel, then the mode, then Find Match; each step verified.
+    async def start_search(self, mode: Mode, roles: Collection[Role] = ()) -> None:
+        """Main menu, then the play panel, the mode, its roles, Find Match; each step verified.
 
         A queue for another mode than `mode` is cancelled at once and reported.
         """
-        seen = await self.open_play_panel()
-        seen = await self.select_mode(seen, mode)
         found = {ScreenState.QUEUE_SEARCHING, ScreenState.MATCH_FOUND}
-        seen = await self.press(seen, "find_match", found)
+        ticks = _ticks(roles) if mode is Mode.RANKED and roles else set()
+        for tries_left in reversed(range(FIND_TRIES)):
+            seen = await self._ready_to_search(mode, roles)
+            try:
+                seen = await self.press(seen, "find_match", found, still=ticks)
+                break
+            except _NotClicked as exc:
+                if not tries_left:
+                    raise
+                log.info("%s; setting the search up again", exc)
         if seen.screen is ScreenState.QUEUE_SEARCHING:
             await self._check_queued_mode(seen, mode)
+
+    async def _ready_to_search(self, mode: Mode, roles: Collection[Role]) -> Observation:
+        """The play panel with `mode` and `roles` on. Nothing is queued yet, so when the owner has
+        switched away from Dota it is brought back and the steps begin again."""
+        deadline = self._clock.now() + timedelta(seconds=LAUNCH_FRONT_S)
+        while True:
+            try:
+                seen = await self.select_mode(await self.open_play_panel(), mode)
+                if mode is Mode.RANKED and roles:
+                    seen = await self.select_roles(seen, roles)
+                return seen
+            except ActionNotConfirmed as exc:
+                window = await asyncio.to_thread(self._desktop.dota_window)
+                if window is None or window.frontmost or self._clock.now() >= deadline:
+                    raise
+                log.info("%s; Dota is not in front, starting over", exc)
+            await self._bring_loading_to_front()
 
     async def open_play_panel(self) -> Observation:
         seen = await self.settle({ScreenState.MAIN_MENU, ScreenState.PLAY_PANEL})
@@ -243,10 +282,7 @@ class LiveActuation:
         return seen
 
     async def select_mode(self, seen: Observation, mode: Mode) -> Observation:
-        """Open the mode's page of the play panel; for Turbo, leave Turbo the only ticked mode.
-
-        Ranked roles are never touched (spec: the owner's queue choices stay as set).
-        """
+        """Open the mode's page of the play panel; for Turbo, leave Turbo the only ticked mode."""
         panel = {ScreenState.PLAY_PANEL}
         if mode is Mode.RANKED:
             if "ranked_page" not in seen.facts:
@@ -257,10 +293,42 @@ class LiveActuation:
         if not seen.facts & {"turbo_on", "turbo_off"}:
             raise ActionNotConfirmed("cannot tell whether Turbo is ticked", seen.frame)
         if "turbo_off" in seen.facts:
-            seen = await self.press(seen, "turbo", panel, want={"turbo_on"})
+            seen = await self.press(seen, "turbo", panel, want={"turbo_on"}, park="unranked")
         if "all_pick_on" in seen.facts:
-            seen = await self.press(seen, "all_pick", panel, want={"all_pick_off"})
+            seen = await self.press(seen, "all_pick", panel, want={"all_pick_off"}, park="unranked")
         return seen
+
+    async def select_roles(self, seen: Observation, roles: Collection[Role]) -> Observation:
+        """Leave `roles` the only ones ticked on the Ranked page. The missing are ticked before
+        the others are cleared, so the page never stands without a role."""
+        if "ranked" in seen.targets:
+            await self._wait_for_owner("ranked")
+            await self._move(seen.targets["ranked"], "moving to ranked")
+            await self._clock.sleep(self._confirm_interval)
+            seen = await self._perception.observe()
+        for _ in range(ROLE_CLICKS):
+            seen = await self._roles_read(seen)
+            missing = [role for role in Role if role in roles and f"{role}_off" in seen.facts]
+            others = [role for role in Role if role not in roles and f"{role}_on" in seen.facts]
+            if not missing and not others:
+                return seen
+            role = (missing or others)[0]
+            want = {f"{role}_{'on' if role in roles else 'off'}"}
+            seen = await self.press(seen, role, {ScreenState.PLAY_PANEL}, want, park="ranked")
+        raise ActionNotConfirmed("the Ranked roles do not stay as they were set", seen.frame)
+
+    async def _roles_read(self, seen: Observation) -> Observation:
+        """A look at the Ranked page that tells of every role whether it is ticked."""
+        deadline = self._clock.now() + timedelta(seconds=self._step_timeout)
+        while True:
+            unread = [role for role in Role if not seen.facts & {f"{role}_on", f"{role}_off"}]
+            if not unread:
+                return seen
+            if self._clock.now() > deadline or seen.screen is not ScreenState.PLAY_PANEL:
+                message = f"cannot tell whether these roles are ticked: {', '.join(unread)}"
+                raise ActionNotConfirmed(message, seen.frame)
+            await self._clock.sleep(self._confirm_interval)
+            seen = await self._perception.observe()
 
     async def _bring_to_front(self) -> WindowInfo:
         log.info("Dota is behind another window or on another Space; bringing it to the front")
@@ -515,13 +583,17 @@ class LiveActuation:
         expect: Collection[ScreenState],
         want: Collection[str] = (),
         *,
+        still: Collection[str] = (),
         urgent: bool = False,
+        park: str | None = None,
     ) -> Observation:
         """Click `target` on the screen `seen` shows, then wait for one of `expect` showing `want`.
 
         The screen is looked at once more right before the click, after any wait for the owner,
-        and the click is dropped if it no longer shows `seen`'s state with that target. An
-        `urgent` click waits for the owner's hands only briefly.
+        and the click is dropped if it no longer shows `seen`'s state with that target, or lacks
+        a fact in `still`. An
+        `urgent` click waits for the owner's hands only briefly. The cursor is then left on the
+        target `park`: a checkbox under it glows and may not read as empty.
         """
         if target not in seen.targets:
             message = f"{target} was not found on the {seen.screen} screen"
@@ -533,8 +605,13 @@ class LiveActuation:
             message = (
                 f"before clicking {target} the screen changed from {seen.screen} to {now.screen}"
             )
-            raise ActionNotConfirmed(message, now.frame)
+            raise _NotClicked(message, now.frame)
+        if not now.facts.issuperset(still):
+            lacking = ", ".join(sorted(set(still) - now.facts))
+            raise _NotClicked(f"before clicking {target} the screen lacks {lacking}", now.frame)
         await self._click(at, target)
+        if park is not None and park in now.targets:
+            await self._move(now.targets[park], f"moving to {park}")
         try:
             return await self.settle(expect, want)
         except ActionNotConfirmed as exc:
@@ -591,7 +668,10 @@ class LiveActuation:
         if window is not None and not window.frontmost:
             await self._bring_to_front()
         await self._wait_for_owner("hover", urgent=True)
-        point = await self._target(at, "hovering")
+        await self._move(at, "hovering")
+
+    async def _move(self, at: Point, what: str) -> None:
+        point = await self._target(at, what)
         await asyncio.to_thread(self._desktop.move, point)
         self._last_input = self._clock.now()
 
@@ -599,10 +679,10 @@ class LiveActuation:
         """The screen point of `at`, only while Dota is the front window and shows it."""
         window = await asyncio.to_thread(self._desktop.dota_window)
         if window is None or not window.frontmost:
-            raise ActionNotConfirmed(f"Dota is not the front window; not {what}")
+            raise _NotClicked(f"Dota is not the front window; not {what}")
         point = window.to_screen(at)
         if not window.contains(point):
-            raise ActionNotConfirmed(f"{point} is outside the Dota window; not {what}")
+            raise _NotClicked(f"{point} is outside the Dota window; not {what}")
         return point
 
     async def _click(self, at: Point, what: str) -> None:

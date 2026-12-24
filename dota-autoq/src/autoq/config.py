@@ -10,7 +10,7 @@ from typing import Annotated, Any
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, ValidationError
 
 from autoq.heroes import find_hero
-from autoq.session import Mode, OnExhausted, PickTiming, SessionSettings
+from autoq.session import Mode, OnExhausted, PickTiming, Role, SessionSettings
 
 API_HOST = "127.0.0.1"  # local only (ADR 0002)
 CONFIG_ENV = "AUTOQ_CONFIG"
@@ -71,6 +71,7 @@ class Preset(_Model):
     pick_timing: PickTiming = PickTiming.EARLY
     on_exhausted: OnExhausted = OnExhausted.RANDOM
     default_hero: HeroKey | None = None
+    roles: tuple[Role, ...] = ()
 
 
 class ApiConfig(_Model):
@@ -106,11 +107,14 @@ class Config(_Model):
         hero_list: Sequence[str] | None = None,
         pick_timing: PickTiming | None = None,
         rehearsal: bool = False,
+        roles: Sequence[Role] | None = None,
     ) -> SessionSettings:
-        """The preset with the session's overrides applied; UnknownHero for a misspelt hero."""
+        """The preset with the session's overrides applied; UnknownHero for a misspelt hero.
+        Only Ranked has roles, so another mode drops them."""
         if preset not in self.presets:
             raise UnknownPreset(preset, list(self.presets))
         chosen = self.presets[preset]
+        wanted = chosen.roles if roles is None else roles
         return SessionSettings(
             preset=preset,
             mode=chosen.mode,
@@ -120,6 +124,7 @@ class Config(_Model):
             pick_timing=pick_timing or chosen.pick_timing,
             source=source,
             rehearsal=rehearsal,
+            roles=tuple(r for r in Role if r in wanted) if chosen.mode is Mode.RANKED else (),
         )
 
 

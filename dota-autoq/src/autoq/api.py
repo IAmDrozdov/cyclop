@@ -25,6 +25,7 @@ from autoq.session import (
     Mode,
     Outcome,
     PickTiming,
+    Role,
     SessionRecord,
     SessionState,
     Transition,
@@ -39,6 +40,8 @@ class StartIn(BaseModel):
     hero_list: list[str] | None = None
     pick_timing: PickTiming | None = None
     rehearsal: bool = False
+    roles: list[Role] | None = None
+    """Ranked only; an empty list leaves the roles as they are ticked in Dota."""
 
 
 class TransitionOut(BaseModel):
@@ -64,6 +67,7 @@ class SessionOut(BaseModel):
     pick_timing: PickTiming
     source: str
     rehearsal: bool
+    roles: list[Role]
     state: SessionState
     started_at: datetime
     ended_at: datetime | None
@@ -80,6 +84,7 @@ class SessionOut(BaseModel):
             pick_timing=record.settings.pick_timing,
             source=record.settings.source,
             rehearsal=record.settings.rehearsal,
+            roles=list(record.settings.roles),
             state=record.state,
             started_at=record.started_at,
             ended_at=record.ended_at,
@@ -175,6 +180,7 @@ def create_app(
                 hero_list=body.hero_list,
                 pick_timing=body.pick_timing,
                 rehearsal=body.rehearsal,
+                roles=body.roles,
             )
         except SessionAlreadyRunning as exc:
             raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc

@@ -7,7 +7,7 @@ from autoq.history import HistoryStore
 from autoq.session import SessionState
 
 
-def test_a_version_1_database_gains_rehearsal_and_detail(tmp_path: Path) -> None:
+def test_a_version_1_database_gains_rehearsal_detail_and_roles(tmp_path: Path) -> None:
     path = tmp_path / "history.sqlite3"
     db = sqlite3.connect(path)
     db.executescript(
@@ -31,7 +31,8 @@ def test_a_version_1_database_gains_rehearsal_and_detail(tmp_path: Path) -> None
     record = store.session("old")
 
     assert record is not None and record.settings.rehearsal is False
+    assert record.settings.roles == ()
     assert record.transitions[0].to_state is SessionState.ENSURE_CLIENT
     assert record.transitions[0].detail is None
     store.close()
-    assert sqlite3.connect(path).execute("PRAGMA user_version").fetchone() == (2,)
+    assert sqlite3.connect(path).execute("PRAGMA user_version").fetchone() == (3,)

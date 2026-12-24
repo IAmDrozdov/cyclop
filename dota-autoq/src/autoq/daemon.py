@@ -13,7 +13,7 @@ from autoq.history import HistoryStore
 from autoq.orchestrator import Orchestrator, SessionAlreadyRunning
 from autoq.perception import Perception
 from autoq.perception.replay import FrameSourceError, open_replay
-from autoq.session import Outcome, PickTiming, SessionRecord, SessionSettings, SessionState
+from autoq.session import Outcome, PickTiming, Role, SessionRecord, SessionSettings, SessionState
 
 
 def real_missing_permissions() -> list[str]:
@@ -52,12 +52,18 @@ class Daemon:
         hero_list: Sequence[str] | None = None,
         pick_timing: PickTiming | None = None,
         rehearsal: bool = False,
+        roles: Sequence[Role] | None = None,
     ) -> SessionRecord:
         running = self.orchestrator.session_id
         if running is not None:  # before opening the source: a busy daemon answers 409, not 422
             raise SessionAlreadyRunning(running)
         settings = self.config.session_settings(
-            preset, source=source, hero_list=hero_list, pick_timing=pick_timing, rehearsal=rehearsal
+            preset,
+            source=source,
+            hero_list=hero_list,
+            pick_timing=pick_timing,
+            rehearsal=rehearsal,
+            roles=roles,
         )
         perception, actuation = await self._open_source(settings)
         session_id = await self.orchestrator.start(settings, perception, actuation)

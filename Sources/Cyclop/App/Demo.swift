@@ -511,11 +511,12 @@ enum Demo {
     /// A search that has been on for a while; no service is asked and no banner is shown.
     /// Only on its own tab: a search keeps the offers of a call off the screen.
     @MainActor static func makeDota() -> DotaStore {
-        let settings = DotaSettings(.init(mode: "ranked", heroes: dotaHeroes))
+        let settings = DotaSettings(.init(mode: "ranked", heroes: dotaHeroes, roles: dotaRoles))
         return DotaStore(client: DotaSearching(), announcer: DotaSilence(), settings: settings)
     }
 
     private static let dotaHeroes = ["juggernaut", "lina", "pudge"]
+    private static let dotaRoles = ["mid_lane", "safe_lane"]
 
     private struct DotaSearching: DotaConnecting {
         private var session: DotaSession {
@@ -523,7 +524,7 @@ enum Demo {
             let transition = DotaTransition(sessionId: "demo", seq: 1, toState: .queueing, at: queued, trigger: "", detail: nil)
             return DotaSession(
                 id: "demo", source: "live", state: .queueing, startedAt: queued, transitions: [transition],
-                mode: "ranked", heroList: Demo.dotaHeroes)
+                mode: "ranked", heroList: Demo.dotaHeroes, roles: Demo.dotaRoles)
         }
 
         func health() async throws -> DotaHealth { DotaHealth(missingPermissions: []) }

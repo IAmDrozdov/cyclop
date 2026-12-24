@@ -8,7 +8,7 @@ enum DotaWords {
         case .startSearch: localized("Starting the search…")
         case .queueing: localized("Searching for a match")
         case .matchFound: localized("Match found, accepting…")
-        case .accepted: localized("Match accepted")
+        case .accepted: localized("Match accepted, waiting for the others")
         case .drafting: localized("Waiting for your turn to pick")
         case .picking: session.pick?.detail.map { localized("Picking %@…", $0) } ?? localized("Picking a random hero…")
         case .picked: picked(session.pick?.detail)
@@ -27,13 +27,25 @@ enum DotaWords {
         }
     }
 
+    /// By the game's own words in both languages, like the modes.
+    static func role(_ role: DotaRole) -> String {
+        switch role {
+        case .hardSupport: localized("Hard Support")
+        case .support: localized("Support")
+        case .offLane: localized("Off Lane")
+        case .midLane: localized("Mid Lane")
+        case .safeLane: localized("Safe Lane")
+        }
+    }
+
     static func ending(_ session: DotaSession) -> String {
         let last = session.transitions.last
         // The step into idle only closes the session; the one before it says why it was cancelled.
         let cancelledBy = session.transitions.last { $0.toState == .cancelled }?.trigger ?? ""
         switch session.outcome {
         case .accepted:
-            return localized("Match accepted")
+            guard !session.sawStart else { return localized("The match has started") }
+            return with(last?.detail, localized("The match was accepted, but its start was not seen. Check Dota"))
         case .picked:
             return picked(session.pick?.detail)
         case .unpicked:

@@ -52,6 +52,8 @@ struct DotaSession: Decodable, Equatable, Sendable {
     var mode: String?
     /// Keys of the heroes to pick, the most wanted first.
     var heroList: [String]?
+    /// The Ranked roles it asked for; none are the ones ticked in Dota.
+    var roles: [String]?
 
     var hasEnded: Bool { endedAt != nil || outcome != nil }
     var lastSeq: Int { transitions.last?.seq ?? 0 }
@@ -59,6 +61,9 @@ struct DotaSession: Decodable, Equatable, Sendable {
     var queuedAt: Date? { transitions.first { $0.toState == .queueing }?.at }
     /// Tells one found match from the next after a requeue.
     var lastMatch: Int { transitions.last { $0.toState == .matchFound }?.seq ?? 0 }
+    /// At the end of an accepted match: whether the service saw its draft open. Before that a match
+    /// can still fall through, so an end without it says nothing about the game.
+    var sawStart: Bool { transitions.last?.trigger == "screen:in_match" }
     /// Whether the service was asked to pick a hero too.
     var picksHero: Bool { heroList?.isEmpty == false }
     /// The hero it is picking, or has picked; a nil name is a random one, or one it could not read.
@@ -81,6 +86,8 @@ struct DotaSearch: Encodable, Equatable, Sendable {
     var preset = "ranked"
     var source = "live"
     var heroList: [String] = []
+    /// Ranked roles; an empty list leaves them as they are ticked in Dota.
+    var roles: [String] = []
 }
 
 enum DotaWire {

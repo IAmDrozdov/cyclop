@@ -200,7 +200,7 @@ does switching the tab off.
 
 ### Dota 2
 
-<img src="docs/images/readme/dota.png" alt="The Dota 2 tab during a search: Searching for a match, the time it has taken so far, the mode with the three chosen heroes and a Stop button" width="644">
+<img src="docs/images/readme/dota.png" alt="The Dota 2 tab during a search: Searching for a match, the time it has taken so far, the mode with its roles, the three chosen heroes and a Stop button" width="644">
 
 **Find Match** opens Dota 2 if it is closed, starts a Ranked or Turbo search, whichever
 the switch says, and accepts the match when it is found. The work is done by [dota-autoq](dota-autoq/README.md), a
@@ -209,6 +209,11 @@ does not slow it down. It is installed apart, once: `cd dota-autoq && uv run aut
 install-agent`, with Screen Recording and Accessibility for its Python. Without it the
 button only says that the service is not answering. The tab shows how far the search has come, and **Stop**
 ends it while it is in the queue: a found match is never declined.
+
+For Ranked, five checkboxes choose the roles: before the search the service sets the same
+ticks in Dota. With none of them ticked it searches with the roles ticked in Dota.
+When Role Queue Tokens run out, Dota's own setting below the roles still decides whether it
+queues for all of them.
 
 Three slots take the heroes you want, the most wanted first: a click on one shows every
 hero, and typing finds one by name, by initials (`cm`) or in the wrong keyboard layout.
@@ -219,9 +224,11 @@ and counts as gone.
 
 The panel folds after the press. During a search nothing of Cyclop comes out over the
 game by itself, and while the service is clicking the panel does not open under the
-pointer either. A notification with a sound says that the match is accepted, which
-hero is picked, or why the search ended. Keep Dota on screen: on a hidden desktop the
-service cannot see it.
+pointer either. A match counts as started only when the hero pick opens: if somebody does
+not accept or does not load, the search goes on by itself and the next match is accepted
+too. Notifications say that a match is accepted, fell through or has started, which hero is
+picked, or why the search ended. Keep Dota on screen: on a hidden desktop the service cannot
+see it.
 
 ## Permissions
 

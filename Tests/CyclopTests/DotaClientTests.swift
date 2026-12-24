@@ -90,9 +90,9 @@ struct DotaClientTests {
         {"session_id":"abc","seq":2,"from_state":"start_search","to_state":"queueing","at":"2026-12-23T19:55:00.5Z","trigger":"screen:queue_searching","frame":"/x.png","detail":null}]}
         """
 
-    @Test func theStartSendsThePresetTheSourceTheHeroesAndTheTokenAndNoRehearsal() async throws {
+    @Test func theStartSendsThePresetTheSourceTheHeroesTheRolesAndTheTokenAndNoRehearsal() async throws {
         let port = Stub.port(answering: .init(status: 201, body: Self.running))
-        let search = DotaSearch(preset: "turbo", heroList: ["axe", "zuus"])
+        let search = DotaSearch(preset: "ranked", heroList: ["axe", "zuus"], roles: ["support", "mid_lane"])
         let session = try await Self.client(port: port).start(search)
         #expect(session.state == .queueing)
         #expect(session.queuedAt == DotaWire.date("2026-12-23T19:55:00.500000Z"))
@@ -101,7 +101,7 @@ struct DotaClientTests {
         #expect(sent.request.httpMethod == "POST")
         #expect(sent.request.value(forHTTPHeaderField: "Authorization") == "Bearer token-of-\(port)")
         let body = try #require(try JSONSerialization.jsonObject(with: Data(sent.body.utf8)) as? NSDictionary)
-        #expect(body == ["preset": "turbo", "source": "live", "hero_list": ["axe", "zuus"]])
+        #expect(body == ["preset": "ranked", "source": "live", "hero_list": ["axe", "zuus"], "roles": ["support", "mid_lane"]])
     }
 
     /// Без героев уходит пустой список, а не пропуск: пропуск значил бы список из конфига сервиса.

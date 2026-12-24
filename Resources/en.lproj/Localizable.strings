@@ -318,6 +318,12 @@
 "Find Match" = "Find Match";
 "Ranked" = "Ranked";
 "Turbo" = "Turbo";
+"Hard Support" = "Hard Support";
+"Support" = "Support";
+"Off Lane" = "Off Lane";
+"Mid Lane" = "Mid Lane";
+"Safe Lane" = "Safe Lane";
+"With no roles ticked, the search uses the ones ticked in Dota." = "With no roles ticked, the search uses the ones ticked in Dota.";
 "Random" = "Random";
 "Choose a hero" = "Choose a hero";
 "Picked when all three are banned or taken" = "Picked when all three are banned or taken";
@@ -331,9 +337,12 @@
 "Starting the search…" = "Starting the search…";
 "Searching for a match" = "Searching for a match";
 "Match found, accepting…" = "Match found, accepting…";
-"Match accepted" = "Match accepted";
-"Match accepted, pick your hero" = "Match accepted, pick your hero";
+"Match accepted, waiting for the others" = "Match accepted, waiting for the others";
 "Match accepted, keep Dota on screen" = "Match accepted, keep Dota on screen";
+"The match fell through, the search goes on" = "The match fell through, the search goes on";
+"The match has started" = "The match has started";
+"The match has started, pick your hero" = "The match has started, pick your hero";
+"The match was accepted, but its start was not seen. Check Dota" = "The match was accepted, but its start was not seen. Check Dota";
 "Waiting for your turn to pick" = "Waiting for your turn to pick";
 "Picking %@…" = "Picking %@…";
 "Picking a random hero…" = "Picking a random hero…";

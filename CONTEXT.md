@@ -308,12 +308,20 @@ _Avoid_: session (that is Claude's), match (that is what it finds)
 What the search is for: Ranked or Turbo, in both languages by the game's own words.
 _Avoid_: preset (the service's word), queue
 
+**Role** «роль»:
+What the owner wants to play in a Ranked match, one of five by the game's own words: Hard Support, Support, Off Lane, Mid Lane, Safe Lane. Several can be ticked; with none, the ticks in Dota stay as they are.
+_Avoid_: lane (only three of the five are), position
+
 **Slot** «слот»:
 One of the three places for a hero to pick, the first the most wanted. An empty one is skipped, and after the third comes a random hero; with all three empty the owner picks.
 _Avoid_: select, hero list (the service's word for the filled ones)
 
+**Started match** «матч начался»:
+One whose hero pick is open: everyone has accepted and loaded. An accepted match is not one yet.
+_Avoid_: accepted match (it can still fall through)
+
 **Requeue**:
-Someone else declined, so the accepted match falls through and the same search goes on.
+Someone else did not accept or did not load, so the accepted match falls through and the same search goes on.
 
 ### Across tabs
 

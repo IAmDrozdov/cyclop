@@ -1,5 +1,7 @@
 """Live actuation against a fake Mac: launching, focusing, clicks verified by the next screen."""
 
+from collections.abc import Sequence
+
 import pytest
 from fakes import T0, WINDOW, FakeClock, FakeDesktop, ScriptedPerception, Seen, seen
 
@@ -7,7 +9,7 @@ from autoq.actuation import ActionNotConfirmed, LiveActuation
 from autoq.desktop import ScreenPoint, WindowInfo
 from autoq.perception import ScreenState
 from autoq.perception.layout import Point
-from autoq.session import Mode
+from autoq.session import Mode, Role
 
 MENU = ScreenState.MAIN_MENU
 PANEL = ScreenState.PLAY_PANEL
@@ -22,6 +24,7 @@ TARGETS = {
         "unranked": Point(0.85, 0.45),
         "all_pick": Point(0.80, 0.50),
         "turbo": Point(0.80, 0.55),
+        **{role.value: Point(0.80, 0.60 + 0.03 * index) for index, role in enumerate(Role)},
     },
     QUEUE: {"cancel": Point(0.97, 0.95)},
     ScreenState.MATCH_FOUND: {"accept": Point(0.5, 0.367)},
@@ -35,8 +38,14 @@ def unranked(*ticks: str) -> Seen:
     return seen(PANEL, "unranked_page", *ticks)
 
 
+def ranked(*ticked: Role) -> Seen:
+    """The Ranked page with these roles ticked."""
+    ticks = [f"{role}_{'on' if role in ticked else 'off'}" for role in Role]
+    return seen(PANEL, "ranked_page", *ticks)
+
+
 def live(
-    screens: list[ScreenState | Seen], desktop: FakeDesktop | None = None
+    screens: Sequence[ScreenState | Seen], desktop: FakeDesktop | None = None
 ) -> tuple[LiveActuation, FakeDesktop, ScriptedPerception]:
     clock = FakeClock()
     perception = ScriptedPerception(screens, clock, TARGETS)
@@ -215,6 +224,116 @@ async def test_a_turbo_tick_that_cannot_be_read_is_never_guessed() -> None:
     assert desktop.clicks == []
 
 
+async def test_only_the_wanted_roles_are_left_ticked_and_never_none_on_the_way() -> None:
+    support, mid, safe = Role.SUPPORT, Role.MID_LANE, Role.SAFE_LANE
+    actuation, desktop, _ = live([ranked(support, safe)] * 2)
+    desktop.on_click = [
+        [ranked(support, mid, safe)] * 2,
+        [ranked(mid, safe)] * 2,
+        [seen(QUEUE, "queue_ranked", "queue_all_pick")] * 2,
+    ]
+
+    await actuation.start_search(Mode.RANKED, [mid, safe])
+
+    assert clicked(desktop) == ["mid_lane", "support", "find_match"]
+
+
+async def test_the_cursor_leaves_a_clicked_checkbox_so_that_it_can_be_read() -> None:
+    actuation, desktop, _ = live([ranked(*Role)] * 2)
+    desktop.on_click = [[ranked(*list(Role)[1:])] * 2, [seen(QUEUE, "queue_ranked")] * 2]
+
+    await actuation.start_search(Mode.RANKED, list(Role)[1:])
+
+    header = WINDOW.to_screen(TARGETS[PANEL]["ranked"])
+    park = f"move({header.x:.0f},{header.y:.0f})"
+    assert [action == park for action in desktop.actions] == [True, False, True, False]
+
+
+async def test_a_role_changed_by_the_owner_before_find_match_is_set_again() -> None:
+    hard, mid = Role.HARD_SUPPORT, Role.MID_LANE
+    actuation, desktop, _ = live([ranked(mid)] * 3 + [ranked(hard, mid)])
+    desktop.on_click = [[ranked(mid)] * 2, [seen(QUEUE, "queue_ranked")] * 2]
+
+    await actuation.start_search(Mode.RANKED, [mid])
+
+    assert clicked(desktop) == ["hard_support", "find_match"]
+
+
+async def test_roles_that_keep_changing_never_reach_find_match() -> None:
+    hard, mid = Role.HARD_SUPPORT, Role.MID_LANE
+    actuation, desktop, _ = live([ranked(mid)] * 3 + [ranked(hard, mid)])
+    desktop.on_click = [[ranked(mid)] * 2 + [ranked(hard, mid)]] * 20
+
+    with pytest.raises(ActionNotConfirmed, match="before clicking find_match the screen lacks"):
+        await actuation.start_search(Mode.RANKED, [mid])
+
+    assert set(clicked(desktop)) == {"hard_support"}
+
+
+class LeftBeforeFindMatch(FakeDesktop):
+    """The owner switches to another app while the click on Find Match waits for their hands."""
+
+    def seconds_since_input(self) -> float:
+        if not self.actions and self.perception is not None:
+            self.window = WindowInfo(**{**WINDOW.__dict__, "frontmost": False})
+            self.perception.extend([UNKNOWN])
+        return super().seconds_since_input()
+
+    def bring_dota_to_front(self) -> None:
+        super().bring_dota_to_front()
+        assert self.perception is not None
+        self.perception.extend([RANKED_PAGE] * 3)
+
+
+async def test_an_owner_who_leaves_before_find_match_is_brought_back_to_it() -> None:
+    actuation, desktop, _ = live([RANKED_PAGE] * 2, LeftBeforeFindMatch())
+    desktop.on_click = [[seen(QUEUE, "queue_ranked")] * 2]
+
+    await actuation.start_search(Mode.RANKED)
+
+    assert desktop.actions[0] == "bring_dota_to_front"
+    assert clicked(desktop) == ["find_match"]
+
+
+@pytest.mark.parametrize("wanted", [(), tuple(Role)])
+async def test_roles_already_right_or_left_to_dota_need_no_click(wanted: tuple[Role, ...]) -> None:
+    page = ranked(*Role) if wanted else RANKED_PAGE
+    actuation, desktop, _ = live([page] * 2)
+    desktop.on_click = [[seen(QUEUE, "queue_ranked")] * 2]
+
+    await actuation.start_search(Mode.RANKED, wanted)
+
+    assert clicked(desktop) == ["find_match"]
+
+
+async def test_a_role_missed_by_one_look_is_read_by_the_next() -> None:
+    actuation, desktop, _ = live([RANKED_PAGE, RANKED_PAGE, ranked(*Role)])
+    desktop.on_click = [[seen(QUEUE, "queue_ranked")] * 2]
+
+    await actuation.start_search(Mode.RANKED, list(Role))
+
+    assert clicked(desktop) == ["find_match"]
+
+
+async def test_roles_that_cannot_be_read_stop_before_find_match() -> None:
+    actuation, desktop, _ = live([RANKED_PAGE] * 2)
+
+    with pytest.raises(ActionNotConfirmed, match="cannot tell whether these roles are ticked"):
+        await actuation.start_search(Mode.RANKED, [Role.MID_LANE])
+
+    assert desktop.clicks == []
+
+
+async def test_a_role_that_does_not_take_stops_before_find_match() -> None:
+    actuation, desktop, _ = live([ranked(Role.SUPPORT)] * 2)
+    desktop.on_click = [[ranked(Role.SUPPORT)]]
+
+    with pytest.raises(ActionNotConfirmed, match="after clicking mid_lane"):
+        await actuation.start_search(Mode.RANKED, [Role.MID_LANE])
+
+    assert clicked(desktop) == ["mid_lane"]
+
+
 async def test_a_queue_for_another_mode_is_cancelled_and_reported() -> None:
     actuation, desktop, _ = live([unranked("all_pick_off", "turbo_on")] * 2)
     desktop.on_click = [[seen(QUEUE, "queue_ranked", "queue_all_pick")] * 2, [MENU, MENU]]
@@ -319,6 +438,37 @@ async def test_a_match_found_right_after_find_match_ends_the_search_step() -> No
     await actuation.start_search(Mode.TURBO)
 
     assert clicked(desktop) == ["find_match"]
+
+
+async def test_a_dota_hidden_before_the_search_is_brought_back_and_the_search_starts() -> None:
+    hidden = [UNKNOWN] * 22  # one step's wait, a look every half a second
+    actuation, desktop, _ = live([*hidden, RANKED_PAGE, RANKED_PAGE], FakeDesktop(window=BEHIND))
+    desktop.on_click = [[seen(QUEUE, "queue_ranked")] * 2]
+
+    await actuation.start_search(Mode.RANKED)
+
+    assert desktop.actions[0] == "bring_dota_to_front"
+    assert clicked(desktop) == ["find_match"]
+
+
+async def test_a_dota_in_front_with_a_strange_screen_is_not_started_over() -> None:
+    actuation, desktop, _ = live([UNKNOWN])
+
+    with pytest.raises(ActionNotConfirmed, match="expected main_menu or play_panel"):
+        await actuation.start_search(Mode.RANKED)
+
+    assert desktop.actions == []
+
+
+async def test_a_dota_that_stays_hidden_is_given_up() -> None:
+    desktop = FakeDesktop(window=BEHIND)
+    desktop.deaf_presses = 1000
+    actuation, _, _ = live([UNKNOWN], desktop)
+
+    with pytest.raises(ActionNotConfirmed, match="no Dota window in front"):
+        await actuation.start_search(Mode.RANKED)
+
+    assert desktop.clicks == []
 
 
 async def test_ranked_opens_the_ranked_page_and_leaves_the_roles_alone() -> None:

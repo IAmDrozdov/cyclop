@@ -25,9 +25,8 @@ ACCEPT_FALLBACK = Point(0.5, 0.474)
 """ACCEPT's centre in the research frames, at every aspect; used when OCR did not locate it."""
 SEARCHING = frozenset({SessionState.START_SEARCH, SessionState.QUEUEING})
 """States in which FIND MATCH may have been pressed, so a queue may be running."""
-STARTED_AFTER_S = 45.0
-"""A match counts as started once neither its dialog nor the queue has shown for this long, which
-is longer than Dota gives the other players to accept."""
+NO_MATCH_S = 45.0
+"""After a found match, the menu without a queue for this long means that no match came of it."""
 MATCH_WATCH_S = 300.0
 """The watch after a match is found ends here at the latest; while Dota is hidden, a requeue may
 be running, so then it goes on until the max queue time."""
@@ -44,7 +43,7 @@ CLOSED_S = 30.0
 BLIND_WARN_S = 10.0
 """Not seeing Dota for this long is logged: a match found now would be missed."""
 DRAFT_WATCH_S = 600.0
-"""From a started match to its draft's end at the latest: loading, bans and three rounds."""
+"""From a started match to its draft's end at the latest: bans and three rounds."""
 DRAFT_LOOK_S = 1.0
 """Between looks at a draft; a change is confirmed after the confirm interval."""
 DRAFT_GONE_S = 10.0
@@ -59,6 +58,13 @@ PICK_FAILURES = 3
 """Picks that went wrong before the session gives up and calls the owner."""
 MENU = frozenset({ScreenState.MAIN_MENU, ScreenState.PLAY_PANEL})
 DIALOG = frozenset({ScreenState.MATCH_FOUND, ScreenState.WAITING_FOR_PLAYERS})
+OUTSIDE = MENU | DIALOG | {ScreenState.QUEUE_SEARCHING}
+"""Readable screens of a client that is in no match."""
+
+
+def _started(seen: Observation) -> bool:
+    """Everyone has accepted and loaded: the draft is open, at its bans or later."""
+    return seen.draft is not None and seen.draft.phase is not Phase.LOADING
 
 
 class SessionAlreadyRunning(Exception):
@@ -238,7 +244,7 @@ class Orchestrator:
         await run.actuation.ensure_client()
         seen = await self._await_screen(run, MENU, MENU_SHOWN_S)
         self._transition(run, SessionState.START_SEARCH, f"screen:{seen.screen}", seen.frame)
-        await run.actuation.start_search(run.settings.mode)
+        await run.actuation.start_search(run.settings.mode, run.settings.roles)
         found = {ScreenState.QUEUE_SEARCHING, ScreenState.MATCH_FOUND}
         seen = await self._await_screen(run, found, QUEUE_SHOWN_S)
         run.cancel_at = self._clock.now() + timedelta(seconds=self._max_queue)
@@ -269,6 +275,7 @@ class Orchestrator:
         previous: ScreenState | None = None
         dialog_possible = False
         menu_since: datetime | None = None
+        match_since: datetime | None = None
         while True:
             seen = await self._observe(run)
             now = self._clock.now()
@@ -286,7 +293,10 @@ class Orchestrator:
                 dialog_possible = False
             elif NO_FRAME in seen.facts or seen.screen in DIALOG:
                 dialog_possible = True
-            if seen.screen is ScreenState.IN_MATCH and previous is seen.screen and dialog_possible:
+            in_match = seen.screen is ScreenState.IN_MATCH and previous is seen.screen
+            match_since = (match_since or now) if in_match else None
+            long = match_since and (now - match_since).total_seconds() >= MATCH_WATCH_S
+            if in_match and dialog_possible and (_started(seen) or long):
                 detail = "a match started without the program: it did not see the dialog in time"
                 self._end(run, Outcome.MISSED, f"screen:{seen.screen}", seen.frame, detail)
                 return None
@@ -364,14 +374,21 @@ class Orchestrator:
 
     async def _watch_match(self, run: _Run, started: Outcome) -> Observation | None:
         """After a match was found: the queue again, or the next dialog, confirmed by two frames;
-        None once neither came back and the session ended with `started`."""
+        None once the match started or never will, and the session ended.
+
+        Until the draft opens the match can still fall through: somebody does not accept or does
+        not load, and Dota goes back to the queue. So nothing before it counts as a start.
+        """
         give_up_at = self._clock.now() + timedelta(seconds=MATCH_WATCH_S)
+        picks = started is Outcome.ACCEPTED and bool(run.settings.hero_list)
         dialog_gone = False
-        previous: ScreenState | None = None
-        away_since: datetime | None = None
+        before: Observation | None = None
+        menu_since: datetime | None = None
+        lost_since: datetime | None = None
         await self._clock.sleep(self._confirm_interval)
         while True:
             seen = await self._observe(run)
+            previous = before.screen if before else None
             confirmed = seen.screen is previous
             if confirmed and seen.screen is ScreenState.QUEUE_SEARCHING:
                 return seen
@@ -382,46 +399,59 @@ class Orchestrator:
                 self._end_unwatched(run, started, "dota_closed", seen.frame, "Dota was closed")
                 return None
             hidden = NO_FRAME in seen.facts
-            if started is Outcome.ACCEPTED and run.settings.hero_list:
+            if picks:
                 await self._keep_in_sight(run)
-            if hidden or seen.screen in DIALOG or seen.screen is ScreenState.QUEUE_SEARCHING:
-                away_since = None
+            if before is not None and _started(before) and _started(seen):
+                if picks:
+                    return await self._draft(run, seen)
+                self._end(run, started, f"screen:{seen.screen}", seen.frame)
+                return None
+            menu_since = (menu_since or now) if seen.screen in MENU else None
+            if menu_since is not None and (now - menu_since).total_seconds() >= NO_MATCH_S:
+                if started is Outcome.ACCEPTED:
+                    self._no_match(run, seen)
+                else:
+                    self._end(run, started, f"screen:{seen.screen}", seen.frame)
+                return None
+            if hidden or seen.screen in OUTSIDE or seen.draft is not None:
+                lost_since = None
             else:
-                away_since = away_since or now
-                if (now - away_since).total_seconds() >= STARTED_AFTER_S:
-                    return await self._match_left(run, seen, started)
-            if confirmed and seen.screen is ScreenState.IN_MATCH:
-                return await self._match_left(run, seen, started)
+                lost_since = lost_since or now
+                if picks and (now - lost_since).total_seconds() >= DRAFT_LOST_S:
+                    why = "the draft is not on the screen"
+                    self._end_unwatched(run, started, "draft_gone", seen.frame, why)
+                    return None
             if confirmed and not hidden and seen.screen is not ScreenState.MATCH_FOUND:
                 dialog_gone = True
             if now >= give_up_at and (not hidden or now >= (run.cancel_at or now)):
-                detail = "Dota was out of sight; whether the match started is unknown"
-                why = detail if hidden else None
+                why = "Dota was out of sight" if hidden else "the draft was not seen"
+                why += "; whether the match started is unknown"
                 self._end_unwatched(run, started, "match_watch_timeout", seen.frame, why)
                 return None
-            await self._pause(run, previous, seen.screen)
-            previous = seen.screen
+            if confirmed and started is Outcome.ACCEPTED:
+                self._note_answered(run, seen)
+            if seen.draft is not None:  # loading: the draft opens any second
+                await self._clock.sleep(DRAFT_LOOK_S if confirmed else self._confirm_interval)
+            else:
+                await self._pause(run, previous, seen.screen)
+            before = seen
+
+    def _note_answered(self, run: _Run, seen: Observation) -> None:
+        """The waiting box without a click of ours: the owner accepted by hand."""
+        waiting = seen.screen is ScreenState.WAITING_FOR_PLAYERS and "returning" not in seen.facts
+        if waiting and self._state is SessionState.MATCH_FOUND:
+            detail = "accepted by the owner"
+            self._transition(
+                run, SessionState.ACCEPTED, f"screen:{seen.screen}", seen.frame, detail
+            )
 
     def _end_unwatched(
-        self, run: _Run, started: Outcome, trigger: str, frame: str | None, why: str | None
+        self, run: _Run, started: Outcome, trigger: str, frame: str | None, why: str
     ) -> None:
         """End before the draft was seen: with heroes to pick, that is a pick that never came."""
         if started is Outcome.ACCEPTED and run.settings.hero_list:
-            started, why = Outcome.UNPICKED, why or "the draft was not seen"
+            started = Outcome.UNPICKED
         self._end(run, started, trigger, frame, why)
-
-    async def _match_left(
-        self, run: _Run, seen: Observation, started: Outcome
-    ) -> Observation | None:
-        """The match has started: on to its draft when there are heroes to pick, else the end."""
-        trigger = f"screen:{seen.screen}"
-        if seen.screen in MENU and started is Outcome.ACCEPTED:
-            self._no_match(run, seen)
-        elif started is Outcome.ACCEPTED and run.settings.hero_list:
-            return await self._draft(run, seen)
-        else:
-            self._end(run, started, trigger, seen.frame)
-        return None
 
     def _no_match(self, run: _Run, seen: Observation) -> None:
         detail = "no match started: Dota is back in the menu without a queue"
@@ -454,14 +484,15 @@ class Orchestrator:
                 return seen
             if seen.screen not in MENU:
                 playing_at = now
-            elif (now - playing_at).total_seconds() >= QUEUE_GONE_S:
+            elif (now - playing_at).total_seconds() >= NO_MATCH_S:
                 self._no_match(run, seen)
                 return None
             if self._state is not SessionState.PICKED:
                 await self._keep_in_sight(run)
             draft, earlier = seen.draft, before.draft
-            if draft is not None:
+            if draft is not None or seen.screen in OUTSIDE:  # falling through is told above
                 drafting_at = now
+            if draft is not None:
                 plan.gone |= draft.gone
             if draft is not None and earlier is not None:
                 if draft.has_hero and earlier.has_hero:

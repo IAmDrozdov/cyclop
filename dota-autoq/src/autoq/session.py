@@ -10,6 +10,16 @@ class Mode(StrEnum):
     TURBO = "turbo"
 
 
+class Role(StrEnum):
+    """What a Ranked search may ask for, in the order of Dota's play panel."""
+
+    HARD_SUPPORT = "hard_support"
+    SUPPORT = "support"
+    OFF_LANE = "off_lane"
+    MID_LANE = "mid_lane"
+    SAFE_LANE = "safe_lane"
+
+
 class PickTiming(StrEnum):
     EARLY = "early"
     LATE = "late"
@@ -28,7 +38,7 @@ class SessionState(StrEnum):
     MATCH_FOUND = "match_found"
     ACCEPTED = "accepted"
     DRAFTING = "drafting"
-    """The match has started and the session watches its draft for the owner's turn."""
+    """Everyone has loaded and the session watches the draft for the owner's turn."""
     PICKING = "picking"
     """Clicking in the draft; `detail` names the hero, none for a random one."""
     PICKED = "picked"
@@ -38,7 +48,8 @@ class SessionState(StrEnum):
 
 class Outcome(StrEnum):
     ACCEPTED = "accepted"
-    """A match was accepted and left the queue for good; the end of a session without heroes."""
+    """A match was accepted; the end of a session without heroes. The match has started when the
+    last trigger is `screen:in_match`; otherwise `detail` says why its draft was not seen."""
     PICKED = "picked"
     """The draft ended with a hero for the owner."""
     UNPICKED = "unpicked"
@@ -64,6 +75,8 @@ class SessionSettings:
     source: str
     rehearsal: bool = False
     """Never answer a match-found dialog: announce the Accept click and leave it to the owner."""
+    roles: tuple[Role, ...] = ()
+    """The Ranked roles to search for; empty leaves them as they are ticked in Dota."""
 
 
 @dataclass(frozen=True)

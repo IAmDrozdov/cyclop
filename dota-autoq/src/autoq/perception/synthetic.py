@@ -2,13 +2,15 @@
 
 import sys
 from collections.abc import Sequence
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import cv2
 import numpy as np
 
 from autoq.perception import ScreenState
-from autoq.perception.classifier import Detector, Image, PixelProbe, Region
+from autoq.perception.classifier import Detection, Detector, Image, Look, PixelProbe, Region
+from autoq.perception.draft import Draft, Phase
 
 PROFILE = "synthetic"
 MARKER = Region(0.05, 0.05, 0.20, 0.10)
@@ -21,8 +23,21 @@ COLORS: dict[ScreenState, tuple[int, int, int]] = {
     ScreenState.WAITING_FOR_PLAYERS: (170, 60, 170),
     ScreenState.IN_MATCH: (100, 100, 100),
 }
+
+
+@dataclass(frozen=True)
+class _Probe(PixelProbe):
+    """In a match, the draft is open: everyone has loaded."""
+
+    def detect(self, look: Look) -> Detection | None:
+        seen = super().detect(look)
+        if seen is None or self.screen is not ScreenState.IN_MATCH:
+            return seen
+        return replace(seen, draft=Draft(Phase.PICK))
+
+
 DETECTORS: tuple[Detector, ...] = tuple(
-    PixelProbe(screen, MARKER, color) for screen, color in COLORS.items()
+    _Probe(screen, MARKER, color) for screen, color in COLORS.items()
 )
 
 TURBO_QUEUE_FLOW = (ScreenState.MAIN_MENU,) * 3 + (ScreenState.QUEUE_SEARCHING,) * 3

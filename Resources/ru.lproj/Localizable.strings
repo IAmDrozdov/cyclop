@@ -317,6 +317,12 @@
 "Find Match" = "Найти матч";
 "Ranked" = "Ranked";
 "Turbo" = "Turbo";
+"Hard Support" = "Hard Support";
+"Support" = "Support";
+"Off Lane" = "Off Lane";
+"Mid Lane" = "Mid Lane";
+"Safe Lane" = "Safe Lane";
+"With no roles ticked, the search uses the ones ticked in Dota." = "Если ничего не отмечено, поиск идёт с ролями, отмеченными в Dota.";
 "Random" = "Случайный";
 "Choose a hero" = "Выбрать героя";
 "Picked when all three are banned or taken" = "Если все трое забанены или заняты";
@@ -330,9 +336,12 @@
 "Starting the search…" = "Запускаю поиск…";
 "Searching for a match" = "Ищу матч";
 "Match found, accepting…" = "Матч найден, принимаю…";
-"Match accepted" = "Матч принят";
-"Match accepted, pick your hero" = "Матч принят, выбирайте героя";
+"Match accepted, waiting for the others" = "Матч принят, жду остальных";
 "Match accepted, keep Dota on screen" = "Матч принят, держите Dota на экране";
+"The match fell through, the search goes on" = "Матч сорвался, ищу дальше";
+"The match has started" = "Матч начался";
+"The match has started, pick your hero" = "Матч начался, выбирайте героя";
+"The match was accepted, but its start was not seen. Check Dota" = "Матч принят, но его начала сервис не увидел. Проверьте Dota";
 "Waiting for your turn to pick" = "Жду вашей очереди выбирать";
 "Picking %@…" = "Выбираю: %@…";
 "Picking a random hero…" = "Выбираю случайного героя…";

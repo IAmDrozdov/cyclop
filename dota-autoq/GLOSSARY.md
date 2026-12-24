@@ -18,7 +18,11 @@
 
 **Rehearsal** — a live session that stops short of accepting: at match found it puts the cursor on ACCEPT, says it is ready to click, and leaves the dialog to the owner.
 
-**Requeue** — Dota returning an accepted player to the queue because another player did not accept.
+**Started match** — a match whose draft is open, at its bans or later: everyone has accepted and loaded. An accepted match is not one yet: the session stays open through a requeue.
+
+**Role** — what the owner is ready to play in Ranked: Hard Support, Support, Off Lane, Mid Lane or Safe Lane. A session leaves the roles it names the only ones ticked in Dota; one that names none leaves the ticks alone.
+
+**Requeue** — Dota returning an accepted player to the queue because another player did not accept or did not load.
 
 **Cancel** — stopping a session while it is still in the queue. Not possible once a match is found.
 
